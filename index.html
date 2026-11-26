@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#307340" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="زبدة المزرعة بيور" />
+  <meta name="description" content="زبدة المزرعة بيور — زبدة بالضمان. زبدة وسمنة بلدي طبيعية 100% من قلب المزرعة." />
+  <title>زبدة المزرعة بيور</title>
+  <link rel="manifest" href="manifest.json" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet" />
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    :root{
+      --primary:#307340;--primary-light:#4a9a5c;--primary-dark:#1e5a2c;
+      --secondary:#C8963E;--secondary-light:#dab56a;
+      --accent:#D32F2F;--bg:#F8F9FA;--white:#fff;--black:#1A1A1A;
+      --gray:#757575;--gray-light:#EEEEEE;--border:#e0e0e0;--card:#fff;
+      --wa:#25D366;--fb:#1877F2;--radius:16px;
+      --safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);
+    }
+    html,body{height:100%;overflow:hidden;background:var(--bg);font-family:'Cairo',sans-serif;color:var(--black)}
+    #app{display:flex;flex-direction:column;height:100dvh}
+    .status-bar{height:var(--safe-top);background:var(--primary-dark)}
+
+    /* HEADER */
+    .app-header{background:linear-gradient(135deg,var(--primary-dark),var(--primary));padding:10px 16px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+    .header-logo{display:flex;align-items:center;gap:10px}
+    .header-logo img{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid var(--secondary)}
+    .header-title{color:#fff;font-size:16px;font-weight:900;line-height:1.2}
+    .header-subtitle{color:var(--secondary-light);font-size:10px;font-weight:700}
+    .header-cart-btn{background:rgba(255,255,255,.2);border:none;border-radius:50%;width:42px;height:42px;display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;position:relative}
+    .cart-badge{position:absolute;top:-2px;right:-2px;background:var(--accent);color:#fff;border-radius:50%;width:18px;height:18px;font-size:10px;font-weight:700;display:none;align-items:center;justify-content:center}
+    .cart-badge.show{display:flex}
+
+    /* PAGES */
+    .pages{flex:1;overflow:hidden;position:relative}
+    .page{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;background:var(--bg);display:none;opacity:0;transition:opacity .25s;-webkit-overflow-scrolling:touch}
+    .page.active{display:block;opacity:1}
+    .page-content{padding-bottom:calc(80px + var(--safe-bottom))}
+
+    /* BOTTOM NAV */
+    .bottom-nav{display:flex;background:#fff;border-top:1px solid var(--border);padding-bottom:var(--safe-bottom);flex-shrink:0;box-shadow:0 -2px 10px rgba(0,0,0,.08)}
+    .nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 4px;cursor:pointer;border:none;background:transparent;gap:3px;transition:all .2s;min-height:58px}
+    .nav-icon{font-size:21px;transition:transform .2s}
+    .nav-label{font-size:10px;font-weight:700;color:var(--gray);font-family:'Cairo',sans-serif}
+    .nav-item.active .nav-icon{transform:scale(1.15)}
+    .nav-item.active .nav-label{color:var(--primary)}
+
+    /* SHARED */
+    .card{background:var(--card);border-radius:var(--radius);box-shadow:0 2px 8px rgba(0,0,0,.08);overflow:hidden}
+    .btn{border:none;border-radius:12px;cursor:pointer;font-family:'Cairo',sans-serif;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;transition:all .2s}
+    .btn:active{transform:scale(.97)}
+    .btn-primary{background:linear-gradient(135deg,var(--primary-dark),var(--primary-light));color:#fff;padding:14px 24px;font-size:15px;width:100%}
+    .btn-wa{background:var(--wa);color:#fff;padding:13px;font-size:13px;flex:1;border-radius:12px}
+    .btn-fb{background:var(--fb);color:#fff;padding:13px;font-size:13px;flex:1;border-radius:12px}
+    .btn-outline{background:transparent;color:var(--primary);border:2px solid var(--primary);padding:12px 24px;font-size:14px;width:100%}
+
+    .section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+    .section-title{font-size:16px;font-weight:900;color:var(--black)}
+    .see-all{color:var(--primary);font-size:12px;font-weight:700;cursor:pointer;border:none;background:transparent;font-family:'Cairo',sans-serif}
+
+    /* HOME */
+    .hero-carousel{position:relative;margin:10px;border-radius:var(--radius);overflow:hidden;height:160px}
+    .hero-slide{width:100%;height:100%;object-fit:cover;display:none;border-radius:var(--radius)}
+    .hero-slide.active{display:block}
+    .hero-dots{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:6px}
+    .hero-dot{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.5);cursor:pointer;border:none}
+    .hero-dot.active{background:#fff}
+
+    .cats-scroll{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+    .cats-scroll::-webkit-scrollbar{display:none}
+    .cat-card{flex-shrink:0;display:flex;flex-direction:column;align-items:center;background:#fff;border-radius:14px;padding:12px;min-width:90px;border:2px solid var(--border);cursor:pointer;transition:all .2s;box-shadow:0 2px 6px rgba(0,0,0,.06)}
+    .cat-card:active{transform:scale(.95)}
+    .cat-card.selected{border-color:var(--primary);background:rgba(48,115,64,.08)}
+    .cat-emoji{font-size:26px;margin-bottom:4px}
+    .cat-name{font-size:11px;font-weight:700;text-align:center;color:var(--black)}
+
+    .featured-scroll{display:flex;gap:12px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+    .featured-scroll::-webkit-scrollbar{display:none}
+    .featured-card{flex-shrink:0;width:180px;height:140px;border-radius:var(--radius);overflow:hidden;position:relative;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.15)}
+    .featured-card img{width:100%;height:100%;object-fit:cover}
+    .featured-overlay{position:absolute;bottom:0;left:0;right:0;height:70%;background:linear-gradient(transparent,rgba(0,0,0,.8));padding:10px;display:flex;flex-direction:column;justify-content:flex-end}
+    .featured-name{color:#fff;font-size:12px;font-weight:900}
+    .featured-prices{display:flex;align-items:center;gap:6px;margin-top:3px}
+    .featured-price{color:var(--secondary-light);font-size:12px;font-weight:700}
+    .featured-old{color:rgba(255,255,255,.5);font-size:10px;text-decoration:line-through}
+    .discount-badge{position:absolute;top:8px;left:8px;background:var(--accent);color:#fff;border-radius:8px;padding:2px 7px;font-size:10px;font-weight:900}
+
+    .features-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .feature-card{background:#fff;border-radius:14px;padding:14px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.06)}
+    .feature-icon{font-size:28px;margin-bottom:6px}
+    .feature-title{font-size:13px;font-weight:900;color:var(--black)}
+    .feature-desc{font-size:11px;color:var(--gray);margin-top:3px}
+
+    /* TESTIMONIALS */
+    .testimonial-card{background:#fff;border-radius:14px;padding:14px;box-shadow:0 2px 6px rgba(0,0,0,.06);margin-bottom:10px}
+    .testimonial-name{font-size:13px;font-weight:900;color:var(--primary);margin-bottom:6px;display:flex;align-items:center;gap:6px}
+    .testimonial-text{font-size:12px;color:var(--gray);line-height:1.7}
+
+    /* PRODUCTS */
+    .search-bar{display:flex;align-items:center;background:#fff;border-radius:25px;padding:0 16px;box-shadow:0 2px 8px rgba(0,0,0,.1)}
+    .search-bar input{flex:1;border:none;outline:none;padding:12px 10px;font-size:14px;font-family:'Cairo',sans-serif;background:transparent;text-align:right;color:var(--black)}
+    .search-bar input::placeholder{color:#bbb}
+
+    .cat-chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+    .cat-chips::-webkit-scrollbar{display:none}
+    .cat-chip{flex-shrink:0;display:flex;align-items:center;gap:5px;background:#fff;border-radius:20px;padding:7px 14px;border:1.5px solid var(--border);cursor:pointer;font-size:12px;font-family:'Cairo',sans-serif;font-weight:700;transition:all .2s}
+    .cat-chip.active{background:var(--primary);border-color:var(--primary);color:#fff}
+
+    .products-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .product-card{background:#fff;border-radius:var(--radius);overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08);cursor:pointer;transition:all .2s}
+    .product-card:active{transform:scale(.98)}
+    .product-img-wrap{position:relative}
+    .product-img-wrap img{width:100%;height:140px;object-fit:cover;display:block}
+    .rating-badge{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.6);border-radius:10px;padding:2px 6px;font-size:10px;color:#fff}
+    .product-body{padding:10px}
+    .product-name{font-size:12px;font-weight:900;color:var(--black);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .product-desc{font-size:10px;color:var(--gray);margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.4}
+    .product-footer{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+    .product-price{font-size:14px;font-weight:900;color:var(--primary)}
+    .product-old-price{font-size:10px;color:var(--gray);text-decoration:line-through;margin-top:1px}
+    .add-btn{background:var(--primary);color:#fff;border:none;border-radius:8px;padding:5px 8px;font-size:10px;font-weight:700;cursor:pointer;font-family:'Cairo',sans-serif;transition:all .2s}
+    .add-btn:active{transform:scale(.95)}
+
+    /* DETAIL */
+    .detail-img{width:100%;height:280px;object-fit:contain;display:block;background:#fff}
+    .detail-img-wrap{position:relative;background:#fff}
+    .detail-content{background:#fff;border-radius:24px 24px 0 0;margin-top:-20px;padding:20px;position:relative;min-height:300px}
+    .detail-name{font-size:20px;font-weight:900;color:var(--black)}
+    .detail-price{font-size:28px;font-weight:900;color:var(--primary)}
+    .detail-old{font-size:16px;color:var(--gray);text-decoration:line-through;margin-right:8px}
+    .detail-unit{font-size:14px;color:var(--gray)}
+    .detail-desc-box{background:var(--bg);border-radius:12px;padding:14px}
+    .detail-desc-box p{font-size:13px;color:var(--gray);line-height:1.8}
+    .badges-row{display:flex;flex-wrap:wrap;gap:8px}
+    .badge{display:flex;align-items:center;gap:5px;background:rgba(48,115,64,.1);border-radius:20px;padding:6px 12px}
+    .badge span{font-size:12px;color:var(--primary);font-weight:700}
+    .qty-row{display:flex;align-items:center;justify-content:center;gap:20px;margin:12px 0}
+    .qty-btn{width:44px;height:44px;border-radius:50%;background:var(--primary);border:none;color:#fff;font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:'Cairo',sans-serif}
+    .qty-btn:active{transform:scale(.9)}
+    .qty-num{font-size:28px;font-weight:900;color:var(--black);min-width:40px;text-align:center}
+    .total-box{display:flex;align-items:center;justify-content:space-between;background:rgba(48,115,64,.1);border-radius:12px;padding:14px}
+    .total-label{font-size:16px;font-weight:700}
+    .total-price{font-size:22px;font-weight:900;color:var(--primary)}
+
+    /* GALLERY (now testimonials) */
+    .review-card{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 2px 6px rgba(0,0,0,.06)}
+    .review-header{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+    .review-avatar{width:40px;height:40px;border-radius:50%;background:var(--primary);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:16px;flex-shrink:0}
+    .review-name{font-size:14px;font-weight:900;color:var(--black)}
+    .review-source{font-size:11px;color:var(--fb);font-weight:600}
+    .review-text{font-size:13px;color:#444;line-height:1.8}
+    .review-stars{color:var(--secondary);font-size:14px;margin-top:8px}
+
+    /* CONTACT */
+    .info-card{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--border);cursor:pointer}
+    .info-card:last-child{border-bottom:none}
+    .info-icon-wrap{width:44px;height:44px;background:rgba(48,115,64,.12);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:22px}
+    .info-title{font-size:12px;color:var(--gray)}
+    .info-value{font-size:14px;font-weight:700;color:var(--black);margin-top:1px}
+    .quick-btns{display:flex;gap:8px}
+    .mode-toggle{display:flex;background:var(--gray-light);border-radius:12px;padding:4px;gap:4px}
+    .mode-btn{flex:1;padding:10px;border-radius:10px;border:none;cursor:pointer;font-family:'Cairo',sans-serif;font-size:13px;font-weight:700;color:var(--gray);background:transparent;transition:all .2s}
+    .mode-btn.active{background:#fff;color:var(--primary);box-shadow:0 1px 4px rgba(0,0,0,.1)}
+    .input-field{width:100%;background:var(--bg);border:1.5px solid var(--border);border-radius:12px;padding:13px 14px;font-size:14px;color:var(--black);font-family:'Cairo',sans-serif;outline:none;text-align:right;resize:none}
+    .input-field:focus{border-color:var(--primary)}
+    textarea.input-field{height:100px}
+
+    /* CART */
+    .cart-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;text-align:center}
+    .cart-item{display:flex;align-items:center;gap:12px;background:#fff;border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:0 2px 6px rgba(0,0,0,.07)}
+    .cart-item-img{width:70px;height:70px;border-radius:10px;object-fit:cover;flex-shrink:0}
+    .cart-item-info{flex:1;min-width:0}
+    .cart-item-name{font-size:12px;font-weight:900;color:var(--black);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .cart-item-price{font-size:11px;color:var(--gray);margin-top:2px}
+    .cart-qty-row{display:flex;align-items:center;gap:10px;margin-top:8px}
+    .cart-qty-btn{width:28px;height:28px;border-radius:50%;background:var(--primary);border:none;color:#fff;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+    .cart-qty-num{font-size:16px;font-weight:900}
+    .cart-item-right{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+    .cart-item-total{font-size:15px;font-weight:900;color:var(--primary)}
+    .cart-remove-btn{font-size:20px;cursor:pointer;border:none;background:transparent}
+    .cart-summary{position:fixed;bottom:calc(58px + var(--safe-bottom));left:0;right:0;background:#fff;border-top:1px solid var(--border);padding:16px;box-shadow:0 -4px 16px rgba(0,0,0,.1)}
+    .summary-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+    .summary-label{font-size:13px;color:var(--gray);font-weight:600}
+    .summary-value{font-size:13px;color:var(--black);font-weight:700}
+    .summary-total{font-size:22px;font-weight:900;color:var(--primary)}
+
+    /* TOAST */
+    .toast{position:fixed;bottom:calc(80px + var(--safe-bottom) + 16px);left:50%;transform:translateX(-50%) translateY(20px);background:var(--primary-dark);color:#fff;padding:12px 24px;border-radius:30px;font-size:13px;font-weight:700;opacity:0;transition:all .3s;pointer-events:none;white-space:nowrap;z-index:999}
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+    .page-hero{background:linear-gradient(135deg,var(--primary-dark),var(--primary));padding:20px 16px}
+    .page-hero-title{color:#fff;font-size:20px;font-weight:900}
+    .page-hero-sub{color:rgba(255,255,255,.8);font-size:12px;margin-top:3px}
+    .p-section{padding:14px 16px}
+    .p-section+.p-section{padding-top:0}
+
+    .shipping-info{background:rgba(48,115,64,.08);border-radius:12px;padding:14px;margin-top:12px}
+    .shipping-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+    .shipping-row:last-child{margin-bottom:0}
+    .shipping-row span{font-size:13px;color:var(--black)}
+
+    /* MODAL & ORDERS */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1000;display:none;align-items:flex-end;justify-content:center}
+    .modal-backdrop.open{display:flex}
+    .modal-sheet{background:#fff;width:100%;max-width:500px;border-radius:24px 24px 0 0;padding:20px;max-height:90dvh;overflow-y:auto;animation:slideUp .25s ease}
+    @keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+    .modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+    .modal-title{font-size:17px;font-weight:900;color:var(--black)}
+    .modal-close{background:var(--gray-light);border:none;width:32px;height:32px;border-radius:50%;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+    .order-card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.07);border-right:4px solid var(--primary)}
+    .order-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+    .order-id{font-weight:900;color:var(--primary);font-size:14px}
+    .order-status{background:rgba(48,115,64,.12);color:var(--primary);padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700}
+
+    img{background:linear-gradient(135deg,#e8f5e9,#c8e6c9)}
+    .page::-webkit-scrollbar{width:4px}
+    .page::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="status-bar"></div>
+
+  <header class="app-header">
+    <div class="header-logo">
+      <img src="https://files.easy-orders.net/1776681364795070646.webp" alt="لوجو المزرعة بيور" />
+      <div>
+        <div class="header-title">زبدة المزرعة بيور</div>
+        <div class="header-subtitle">🏅 زبدة بالضمان</div>
+      </div>
+    </div>
+    <button class="header-cart-btn" onclick="showPage('cart')">🛒<span class="cart-badge" id="cartBadge">0</span></button>
+  </header>
+
+  <div class="pages">
+
+    <!-- ========== HOME ========== -->
+    <div class="page active" id="page-home">
+      <div class="page-content">
+        <!-- Hero Carousel -->
+        <div class="hero-carousel" id="heroCarousel">
+          <img class="hero-slide active" src="https://files.easy-orders.net/1776952263577894095.jpeg" alt="السعر على أد اليد" />
+          <img class="hero-slide" src="https://files.easy-orders.net/1776951813681179478.jpeg" alt="عرض التجربة" />
+          <img class="hero-slide" src="https://files.easy-orders.net/1776952066811575955.jpeg" alt="المزرعة بيور" />
+          <div class="hero-dots">
+            <button class="hero-dot active" onclick="goSlide(0)"></button>
+            <button class="hero-dot" onclick="goSlide(1)"></button>
+            <button class="hero-dot" onclick="goSlide(2)"></button>
+          </div>
+        </div>
+
+        <!-- الفئات -->
+        <div class="p-section">
+          <div class="section-header"><span class="section-title">الأقسام</span><button class="see-all" onclick="showPage('products')">عرض الكل</button></div>
+          <div class="cats-scroll">
+            <div class="cat-card" onclick="goCategory('all')"><span class="cat-emoji">🧈</span><div class="cat-name">كل المنتجات</div></div>
+            <div class="cat-card" onclick="goCategory('butter')"><span class="cat-emoji">🧈</span><div class="cat-name">عروض الزبدة</div></div>
+            <div class="cat-card" onclick="goCategory('ghee')"><span class="cat-emoji">🫕</span><div class="cat-name">عروض السمنة</div></div>
+            <div class="cat-card" onclick="goCategory('single')"><span class="cat-emoji">🥛</span><div class="cat-name">منتجات فردية</div></div>
+          </div>
+        </div>
+
+        <!-- عرض الزبدة -->
+        <div class="p-section">
+          <div class="section-header"><span class="section-title">🧈 عروض الزبدة</span><button class="see-all" onclick="goCategory('butter')">الكل</button></div>
+          <div class="featured-scroll" id="butterScroll"></div>
+        </div>
+
+        <!-- عرض السمنة -->
+        <div class="p-section">
+          <div class="section-header"><span class="section-title">🫕 عروض السمنة</span><button class="see-all" onclick="goCategory('ghee')">الكل</button></div>
+          <div class="featured-scroll" id="gheeScroll"></div>
+        </div>
+
+        <!-- لماذا بيور -->
+        <div class="p-section">
+          <div class="section-title" style="margin-bottom:12px">💚 لماذا تختار المزرعة بيور؟</div>
+          <div class="features-grid">
+            <div class="feature-card"><div class="feature-icon">🐄</div><div class="feature-title">طبيعي 100%</div><div class="feature-desc">من حليب المزرعة مباشرة</div></div>
+            <div class="feature-card"><div class="feature-icon">🚚</div><div class="feature-title">توصيل لـ14 محافظة</div><div class="feature-desc">شحن 50 ج.م فقط</div></div>
+            <div class="feature-card"><div class="feature-icon">💰</div><div class="feature-title">دفع عند الاستلام</div><div class="feature-desc">بدون أي مخاطرة</div></div>
+            <div class="feature-card"><div class="feature-icon">⭐</div><div class="feature-title">زبدة بالضمان</div><div class="feature-desc">استبدال واسترجاع</div></div>
+          </div>
+        </div>
+
+        <!-- آراء العملاء -->
+        <div class="p-section">
+          <div class="section-header"><span class="section-title">💬 آراء العملاء</span><button class="see-all" onclick="showPage('reviews')">الكل</button></div>
+          <div id="homeReviews"></div>
+        </div>
+
+        <!-- CTA -->
+        <div class="p-section">
+          <div style="background:linear-gradient(135deg,var(--primary-dark),var(--primary-light));border-radius:var(--radius);padding:20px;text-align:center;cursor:pointer" onclick="showPage('products')">
+            <div style="color:#fff;font-size:17px;font-weight:900">🛒 اطلب الآن — توصيل لحد بابك!</div>
+            <div style="color:rgba(255,255,255,.85);font-size:12px;margin-top:4px">اطلب مباشرة من التطبيق والدفع عند الاستلام</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== PRODUCTS ========== -->
+    <div class="page" id="page-products">
+      <div class="page-content">
+        <div class="page-hero"><div class="page-hero-title">🛍️ منتجات المزرعة بيور</div><div class="page-hero-sub">زبدة وسمنة بلدي طبيعية</div></div>
+        <div class="p-section">
+          <div class="search-bar" style="margin-bottom:12px"><span style="font-size:16px;color:var(--gray)">🔍</span><input type="text" id="searchInput" placeholder="ابحث عن منتج..." oninput="filterProducts()" /></div>
+          <div class="cat-chips" id="catChips" style="margin-bottom:12px"></div>
+          <div style="font-size:12px;color:var(--gray);margin-bottom:10px" id="resultCount"></div>
+          <div class="products-grid" id="productsGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== DETAIL ========== -->
+    <div class="page" id="page-detail"><div id="detailContent"></div></div>
+
+    <!-- ========== REVIEWS ========== -->
+    <div class="page" id="page-reviews">
+      <div class="page-content">
+        <div class="page-hero"><div class="page-hero-title">💬 آراء العملاء</div><div class="page-hero-sub">بعض شهادات العملاء المميزة</div></div>
+        <div class="p-section" id="allReviews"></div>
+      </div>
+    </div>
+
+    <!-- ========== CONTACT ========== -->
+    <div class="page" id="page-contact">
+      <div class="page-content">
+        <div class="page-hero"><div class="page-hero-title">📞 تواصل معنا</div><div class="page-hero-sub">نحن هنا لخدمتك في أي وقت</div></div>
+        <div class="p-section">
+          <div class="card" style="padding:16px">
+            <div class="section-title" style="margin-bottom:12px">معلومات التواصل</div>
+            <div class="info-card" onclick="window.location.href='tel:01111390777'"><div class="info-icon-wrap">📞</div><div><div class="info-title">هاتف</div><div class="info-value" dir="ltr" style="text-align:right">01111390777</div></div></div>
+            <div class="info-card" onclick="window.location.href='tel:01080313430'"><div class="info-icon-wrap">📱</div><div><div class="info-title">هاتف 2</div><div class="info-value" dir="ltr" style="text-align:right">01080313430</div></div></div>
+            <div class="info-card" onclick="openFacebook()"><div class="info-icon-wrap">📘</div><div><div class="info-title">صفحة فيسبوك</div><div class="info-value">زبدة المزرعة بيور</div></div></div>
+            <div class="info-card"><div class="info-icon-wrap">📍</div><div><div class="info-title">العنوان</div><div class="info-value">الشرقية — العاشر من رمضان</div></div></div>
+            <div class="info-card"><div class="info-icon-wrap">🌐</div><div><div class="info-title">الموقع</div><div class="info-value">www.elmazra-pure.com</div></div></div>
+          </div>
+        </div>
+        <div class="p-section" style="padding-top:0">
+          <div class="quick-btns">
+            <button class="btn" style="background:var(--primary);color:#fff;padding:13px;font-size:13px;flex:1;border-radius:12px" onclick="window.location.href='tel:01111390777'">📞 اتصال مباشر</button>
+            <button class="btn btn-fb" onclick="openFacebook()">📘 فيسبوك</button>
+          </div>
+        </div>
+        <div class="p-section" style="padding-top:0">
+          <div class="shipping-info">
+            <div class="section-title" style="margin-bottom:10px;font-size:14px">🚚 معلومات الشحن</div>
+            <div class="shipping-row"><span>💰</span><span>الدفع عند الاستلام</span></div>
+            <div class="shipping-row"><span>📦</span><span>رسوم الشحن: <b>50 ج.م</b></span></div>
+            <div class="shipping-row"><span>⏱️</span><span>التوصيل من 1 إلى 7 أيام عمل</span></div>
+            <div class="shipping-row"><span>🗺️</span><span>14 محافظة: القاهرة، الجيزة، الإسكندرية، الشرقية، الدقهلية، دمياط، كفر الشيخ، بورسعيد، الإسماعيلية، السويس، القليوبية، المنيا، أسيوط، بني سويف</span></div>
+          </div>
+        </div>
+        <div class="p-section" style="padding-top:0">
+          <div class="card" style="padding:16px">
+            <div class="section-title" style="margin-bottom:12px">✉️ أرسل رسالة أو استفسار</div>
+            <input type="text" class="input-field" id="cName" placeholder="اسمك *" style="margin-bottom:10px" />
+            <input type="tel" class="input-field" id="cPhone" placeholder="رقم هاتفك *" style="margin-bottom:10px" />
+            <textarea class="input-field" id="cMessage" placeholder="اكتب رسالتك أو استفسارك هنا... *"></textarea>
+            <div style="height:12px"></div>
+            <button class="btn btn-primary" onclick="sendContactMessage()">📩 إرسال الرسالة</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== CART ========== -->
+    <div class="page" id="page-cart">
+      <div class="page-content" style="padding-bottom:220px">
+        <div class="page-hero" style="display:flex;justify-content:space-between;align-items:center">
+          <div><div class="page-hero-title">🛒 سلة المشتريات</div><div class="page-hero-sub" id="cartCountLabel">0 منتجات</div></div>
+          <button onclick="openOrdersModal()" style="background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.4);color:#fff;padding:6px 12px;border-radius:20px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:700;cursor:pointer">📋 طلباتي (<span id="ordersCountBadge">0</span>)</button>
+        </div>
+        <div class="p-section" id="cartItems"></div>
+      </div>
+      <div class="cart-summary" id="cartSummary" style="display:none">
+        <div class="summary-row"><span class="summary-label">عدد المنتجات</span><span class="summary-value" id="cartCountSummary">0</span></div>
+        <div class="summary-row"><span class="summary-label">الشحن</span><span class="summary-value">50 ج.م</span></div>
+        <div class="summary-row"><span class="summary-label">الإجمالي</span><span class="summary-total" id="cartTotalSummary">0 ج.م</span></div>
+        <button class="btn btn-primary" onclick="openCheckoutModal()" style="margin-top:8px">✅ إتمام الطلب الآن</button>
+      </div>
+    </div>
+
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-item active" onclick="showPage('home')" id="nav-home"><span class="nav-icon">🏠</span><span class="nav-label">الرئيسية</span></button>
+    <button class="nav-item" onclick="showPage('products')" id="nav-products"><span class="nav-icon">🛍️</span><span class="nav-label">المنتجات</span></button>
+    <button class="nav-item" onclick="showPage('reviews')" id="nav-reviews"><span class="nav-icon">⭐</span><span class="nav-label">آراء</span></button>
+    <button class="nav-item" onclick="showPage('contact')" id="nav-contact"><span class="nav-icon">📞</span><span class="nav-label">تواصل</span></button>
+    <button class="nav-item" onclick="showPage('cart')" id="nav-cart"><span class="nav-icon">🛒</span><span class="nav-label">السلة</span></button>
+  </nav>
+</div>
+
+<!-- Checkout Modal -->
+<div class="modal-backdrop" id="checkoutModal">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <div class="modal-title">📦 إتمام الطلب</div>
+      <button class="modal-close" onclick="closeCheckoutModal()">✕</button>
+    </div>
+    <div id="checkoutBody">
+      <input type="text" class="input-field" id="oName" placeholder="الاسم الكامل *" style="margin-bottom:10px" />
+      <input type="tel" class="input-field" id="oPhone" placeholder="رقم الموبايل *" style="margin-bottom:10px" />
+      <select class="input-field" id="oGov" style="margin-bottom:10px">
+        <option value="">اختر المحافظة *</option>
+        <option value="القاهرة">القاهرة</option><option value="الجيزة">الجيزة</option>
+        <option value="الإسكندرية">الإسكندرية</option><option value="الشرقية">الشرقية</option>
+        <option value="الدقهلية">الدقهلية</option><option value="دمياط">دمياط</option>
+        <option value="كفر الشيخ">كفر الشيخ</option><option value="بورسعيد">بورسعيد</option>
+        <option value="الإسماعيلية">الإسماعيلية</option><option value="السويس">السويس</option>
+        <option value="القليوبية">القليوبية</option><option value="المنيا">المنيا</option>
+        <option value="أسيوط">أسيوط</option><option value="بني سويف">بني سويف</option>
+      </select>
+      <input type="text" class="input-field" id="oAddress" placeholder="العنوان بالتفصيل (الشارع، رقم العمارة، الدور) *" style="margin-bottom:10px" />
+      <textarea class="input-field" id="oNotes" placeholder="ملاحظات إضافية (اختياري)..." style="height:70px;margin-bottom:12px"></textarea>
+      <div style="background:rgba(48,115,64,.08);border-radius:12px;padding:12px;margin-bottom:14px">
+        <div class="summary-row"><span class="summary-label">طريقة الدفع</span><span class="summary-value">💰 الدفع عند الاستلام</span></div>
+        <div class="summary-row"><span class="summary-label">الشحن</span><span class="summary-value">50 ج.م</span></div>
+        <div class="summary-row" style="margin-bottom:0"><span class="summary-label">الإجمالي المطلوب</span><span class="summary-total" id="modalTotal">0 ج.م</span></div>
+      </div>
+      <button class="btn btn-primary" onclick="submitOrder()">✅ تأكيد وإرسال الطلب</button>
+    </div>
+  </div>
+</div>
+
+<!-- Orders History Modal -->
+<div class="modal-backdrop" id="ordersModal">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <div class="modal-title">📋 طلباتي السابقة</div>
+      <button class="modal-close" onclick="closeOrdersModal()">✕</button>
+    </div>
+    <div id="ordersList"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const PHONE1='01111390777',PHONE2='01080313430';
+const FB_URL='https://www.facebook.com/mazrahpure';
+const SITE='https://www.elmazra-pure.com';
+// ضع هنا رابط Google Apps Script Web App بعد النشر:
+const GOOGLE_SHEET_URL='https://script.google.com/macros/s/AKfycbzu-4UnG3WA6qXQwhWOx-o0DIlEgYjkpevLpq0OiqoyIkjrrtSsYHaUKQ5x7RoH4KlpAg/exec';
+
+const categories=[
+  {id:'all',name:'كل المنتجات',icon:'🧈'},
+  {id:'single',name:'منتجات فردية',icon:'🥛'},
+  {id:'butter',name:'عروض الزبدة',icon:'🧈'},
+  {id:'ghee',name:'عروض السمنة',icon:'🫕'},
+];
+
+const products=[
+  // منتجات فردية
+  {id:'1',name:'1ك زبدة جاموسي',price:170,oldPrice:200,cat:'single',img:'https://files.easy-orders.net/1789466984178668366.png',desc:'1 كيلو زبدة جاموسي — طبيعية 100% من حليب الجاموس',avail:true,rating:4.8,discount:15},
+  {id:'2',name:'1ك زبدة بقري',price:160,oldPrice:190,cat:'single',img:'https://files.easy-orders.net/1789466960748469480.png',desc:'1 كيلو زبدة بقري — طبيعية 100% من حليب البقر',avail:true,rating:4.7,discount:16},
+  {id:'3',name:'1ك جبنة موتزاريلا',price:180,oldPrice:200,cat:'single',img:'https://files.easy-orders.net/1791812906149069526.jpeg',desc:'جبنة موتزاريلا طازجة من حليب طبيعي عالي الجودة، مثالية للبيتزا والسلطات',avail:true,rating:4.7,discount:10},
+  {id:'4',name:'1ك سمنة بقري',price:190,oldPrice:210,cat:'single',img:'https://files.easy-orders.net/1789472657883005906.png',desc:'1 ك سمنة بقري — سمنة طبيعية 100%',avail:true,rating:4.8,discount:10},
+  {id:'5',name:'1ك عسل',price:170,oldPrice:190,cat:'single',img:'https://files.easy-orders.net/1776773086191398672.jpeg',desc:'عسل طبيعي 100% من إنتاج المزرعة',avail:true,rating:4.9,discount:11},
+  {id:'6',name:'1ك سمنة جاموسي',price:200,oldPrice:240,cat:'single',img:'https://files.easy-orders.net/1789472613960665916.png',desc:'1 ك سمنة جاموسي — سمنة طبيعية 100%',avail:true,rating:4.9,discount:17},
+  // عروض الزبدة
+  {id:'7',name:'عرض التجربة 1ك بقري + 1ك جاموسي',price:330,oldPrice:400,cat:'butter',img:'https://files.easy-orders.net/1789469038463944911.png',desc:'1ك زبدة بقري + 1ك زبدة جاموسي — زبدة طبيعية 100%',avail:true,rating:4.9,discount:18},
+  {id:'8',name:'5ك زبدة جاموسي + نص عسل هدية',price:850,oldPrice:1000,cat:'butter',img:'https://files.easy-orders.net/1791892009915726095.png',desc:'5 كيلو زبدة جاموسي مع نص كيلو عسل هدية',avail:true,rating:5.0,discount:15},
+  {id:'9',name:'5ك زبدة بقري + عسل هدية',price:800,oldPrice:950,cat:'butter',img:'https://files.easy-orders.net/1791891679461344782.png',desc:'5 كيلو زبدة بلدي بقري مع نص كيلو عسل هدية',avail:true,rating:4.8,discount:16},
+  {id:'10',name:'10ك زبدة جاموسي + كيلو عسل هدية',price:1700,oldPrice:2000,cat:'butter',img:'https://files.easy-orders.net/1789466806203200154.png',desc:'10 كيلو زبدة بلدي جاموسي + كيلو عسل هدية',avail:true,rating:5.0,discount:15},
+  {id:'11',name:'10ك زبدة بقري + كيلو عسل هدية',price:1600,oldPrice:1900,cat:'butter',img:'https://files.easy-orders.net/1789466843053541291.png',desc:'10 كيلو زبدة بلدي بقري + كيلو عسل هدية',avail:true,rating:4.9,discount:16},
+  // عروض السمنة
+  {id:'12',name:'عرض التجربة 1ك سمنة جاموسي + 1ك بقري',price:390,oldPrice:500,cat:'ghee',img:'https://files.easy-orders.net/1791891191060156970.png',desc:'عرض التجربة: 1 ك سمنة جاموسي + 1 ك سمنة بقري',avail:true,rating:4.8,discount:22},
+  {id:'13',name:'5ك سمنة بقري + نص عسل هدية',price:950,oldPrice:1200,cat:'ghee',img:'https://files.easy-orders.net/1789472807787155951.png',desc:'5 كيلو سمنة بلدي بقري + نص كيلو عسل هدية',avail:true,rating:4.7,discount:21},
+  {id:'14',name:'5ك سمنة جاموسي + نص عسل هدية',price:1000,oldPrice:1200,cat:'ghee',img:'https://files.easy-orders.net/1789472746023657160.png',desc:'5 كيلو سمنة جاموسي + نص كيلو عسل هدية',avail:true,rating:4.9,discount:17},
+  {id:'15',name:'10ك سمنة جاموسي + كيلو عسل هدية',price:2000,oldPrice:2400,cat:'ghee',img:'https://files.easy-orders.net/1789472778000951091.png',desc:'10 كيلو سمنة بلدي جاموسي + كيلو عسل هدية',avail:true,rating:5.0,discount:17},
+  {id:'16',name:'10ك سمنة بقري + كيلو عسل هدية',price:1900,oldPrice:2300,cat:'ghee',img:'https://files.easy-orders.net/1789472838361570754.png',desc:'10 كيلو سمنة بلدي بقري + كيلو عسل هدية',avail:true,rating:4.8,discount:17},
+];
+
+const reviews=[
+  {name:'wogod yousef',text:'أهم حاجة عندي النظافة، والزبدة وصلتني متغلفة وشكلها يفتح النفس. الطعم خفيف على المعدة وطبيعي 100% بدون أي إضافات أو ريحة غريبة.. تسلم إيدكم'},
+  {name:'hager mamdouh',text:'عملت بيها بسبوسة وكحك، والنتيجة كانت وهمية! الزبدة مرملة جداً وريحتها قلبت البيت. بجد "بيور" اسم على مسمى، وماركة تشرف قدام أي حد.'},
+  {name:'Amira Hand',text:'بصراحة جربت أنواع كتير، بس زبدة المزرعة بيور فكرتني بطعم زمان والخير بتاع الفلاحين فعلاً. ريحتها في الأكل تجنن ومش بتطلع مرته كتير وده دليل إنها متصفيّة صح ونضيفة جداً'},
+  {name:'ام محمد',text:'أول مرة أطلب أونلاين زبدة وأكون مطمنة كده. التعامل راقي جداً والتوصيل كان سريع والمنتج وصل فريش كأنها لسه طالعة من المزرعة حالا'},
+  {name:'samah mohamed',text:'الزبدة بجد وهمية، أول ما فتحت العلبة شفت الترميل اللي يفتح النفس. جربتها في البيض والرز المعمر وبجد الطعم غني جداً وبتحس إنك بتاكل خير طبيعي مش مجرد دهون. الجودة واضحة من أول استخدام.'},
+];
+
+// ============== STATE ==============
+let cart=[],currentPage='home',selectedCat='all',currentDetail=null,qty=1,heroIndex=0;
+
+// ============== HERO CAROUSEL ==============
+function goSlide(i){
+  heroIndex=i;
+  document.querySelectorAll('.hero-slide').forEach((s,j)=>{s.classList.toggle('active',j===i)});
+  document.querySelectorAll('.hero-dot').forEach((d,j)=>{d.classList.toggle('active',j===i)});
+}
+setInterval(()=>{goSlide((heroIndex+1)%3)},4000);
+
+// ============== NAV ==============
+function showPage(page,product){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if(page==='detail'&&product){currentDetail=product;qty=1;renderDetail(product);document.getElementById('page-detail').classList.add('active');}
+  else{document.getElementById('page-'+page).classList.add('active');const n=document.getElementById('nav-'+page);if(n)n.classList.add('active');if(page==='cart')renderCart();if(page==='products')renderProducts();if(page==='reviews')renderAllReviews();}
+  currentPage=page;
+  const ap=document.querySelector('.page.active');if(ap)ap.scrollTop=0;
+}
+
+// ============== HOME ==============
+function renderHome(){
+  // butter featured
+  document.getElementById('butterScroll').innerHTML=products.filter(p=>p.cat==='butter').slice(0,4).map(p=>`
+    <div class="featured-card" onclick="showPage('detail',products.find(x=>x.id==='${p.id}'))">
+      <img src="${p.img}" alt="${p.name}" loading="lazy"/><div class="discount-badge">-${p.discount}%</div>
+      <div class="featured-overlay"><div class="featured-name">${p.name}</div><div class="featured-prices"><span class="featured-price">${p.price} ج.م</span><span class="featured-old">${p.oldPrice}</span></div></div>
+    </div>`).join('');
+  // ghee featured
+  document.getElementById('gheeScroll').innerHTML=products.filter(p=>p.cat==='ghee').slice(0,4).map(p=>`
+    <div class="featured-card" onclick="showPage('detail',products.find(x=>x.id==='${p.id}'))">
+      <img src="${p.img}" alt="${p.name}" loading="lazy"/><div class="discount-badge">-${p.discount}%</div>
+      <div class="featured-overlay"><div class="featured-name">${p.name}</div><div class="featured-prices"><span class="featured-price">${p.price} ج.م</span><span class="featured-old">${p.oldPrice}</span></div></div>
+    </div>`).join('');
+  // reviews
+  document.getElementById('homeReviews').innerHTML=reviews.slice(0,2).map(r=>`
+    <div class="review-card"><div class="review-header"><div class="review-avatar">${r.name[0]}</div><div><div class="review-name">${r.name}</div><div class="review-source">📘 Facebook</div></div></div><div class="review-text">"${r.text}"</div><div class="review-stars">⭐⭐⭐⭐⭐</div></div>`).join('');
+}
+
+function goCategory(catId){selectedCat=catId;showPage('products');renderCatChips();renderProducts();}
+
+// ============== PRODUCTS ==============
+function renderCatChips(){
+  document.getElementById('catChips').innerHTML=categories.map(c=>`<div class="cat-chip ${selectedCat===c.id?'active':''}" onclick="setCat('${c.id}')">${c.icon} ${c.name}</div>`).join('');
+}
+function setCat(id){selectedCat=id;renderCatChips();renderProducts();}
+function filterProducts(){renderProducts();}
+
+function renderProducts(){
+  renderCatChips();
+  const q=(document.getElementById('searchInput')?.value||'').trim().toLowerCase();
+  const f=products.filter(p=>{const mc=selectedCat==='all'||p.cat===selectedCat;const mq=!q||p.name.includes(q)||p.desc.includes(q);return mc&&mq;});
+  document.getElementById('resultCount').textContent=f.length+' منتج';
+  document.getElementById('productsGrid').innerHTML=f.length?f.map(p=>`
+    <div class="product-card" onclick="showPage('detail',products.find(x=>x.id==='${p.id}'))">
+      <div class="product-img-wrap">
+        <img src="${p.img}" alt="${p.name}" loading="lazy"/>
+        <div class="rating-badge">⭐ ${p.rating}</div>
+        ${p.discount?`<div class="discount-badge" style="position:absolute;top:6px;left:6px">-${p.discount}%</div>`:''}
+      </div>
+      <div class="product-body">
+        <div class="product-name">${p.name}</div>
+        <div class="product-desc">${p.desc}</div>
+        <div class="product-footer">
+          <div><div class="product-price">${p.price} ج.م</div>${p.oldPrice?`<div class="product-old-price">${p.oldPrice} ج.م</div>`:''}</div>
+          <button class="add-btn" onclick="event.stopPropagation();addToCart('${p.id}')">+ سلة</button>
+        </div>
+      </div>
+    </div>`).join(''):'<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--gray)"><div style="font-size:50px">🧈</div><div style="margin-top:10px;font-weight:700">لا توجد نتائج</div></div>';
+}
+
+// ============== DETAIL ==============
+function renderDetail(p){
+  document.getElementById('detailContent').innerHTML=`
+    <div style="padding-bottom:120px">
+      <div class="detail-img-wrap">
+        <img class="detail-img" src="${p.img}" alt="${p.name}"/>
+        ${p.discount?`<div class="discount-badge" style="position:absolute;top:16px;left:16px;font-size:14px;padding:4px 12px">-${p.discount}%</div>`:''}
+        <button onclick="showPage('products')" style="position:absolute;top:16px;right:12px;background:rgba(255,255,255,.9);border:none;border-radius:50%;width:40px;height:40px;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center">←</button>
+      </div>
+      <div class="detail-content">
+        <div class="detail-name">${p.name}</div>
+        <div style="display:flex;align-items:baseline;gap:8px;margin:8px 0 16px">
+          <span class="detail-price">${p.price} ج.م</span>
+          ${p.oldPrice?`<span class="detail-old">${p.oldPrice} ج.م</span>`:''}
+        </div>
+        <div class="detail-desc-box" style="margin-bottom:16px">
+          <div style="font-weight:900;margin-bottom:8px;font-size:14px">📝 وصف المنتج</div>
+          <p>${p.desc}</p>
+        </div>
+        <div class="badges-row" style="margin-bottom:16px">
+          <div class="badge"><span>🐄 طبيعي 100%</span></div>
+          <div class="badge"><span>💰 دفع عند الاستلام</span></div>
+          <div class="badge"><span>🚚 شحن 50 ج.م</span></div>
+        </div>
+        <div style="font-weight:900;font-size:15px;margin-bottom:8px">الكمية المطلوبة</div>
+        <div class="qty-row">
+          <button class="qty-btn" onclick="changeQty(-1)">−</button>
+          <div><div class="qty-num" id="qtyNum">1</div></div>
+          <button class="qty-btn" onclick="changeQty(1)">+</button>
+        </div>
+        <div class="total-box" style="margin-bottom:16px">
+          <span class="total-label">الإجمالي:</span>
+          <span class="total-price" id="detailTotal">${p.price} ج.م</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <button class="btn btn-primary" onclick="addToCartDetail('${p.id}')">🛒 أضف للسلة</button>
+          <button class="btn btn-outline" onclick="orderNowDirect('${p.id}')">⚡ اطلب الآن مباشرة</button>
+        </div>
+      </div>
+    </div>`;
+}
+function changeQty(d){qty=Math.max(1,qty+d);document.getElementById('qtyNum').textContent=qty;document.getElementById('detailTotal').textContent=(currentDetail.price*qty)+' ج.م';}
+function addToCartDetail(pid){const p=products.find(x=>x.id===pid);for(let i=0;i<qty;i++)addToCartObj(p);showToast('✅ تمت الإضافة للسلة');}
+function orderNowDirect(pid){addToCartDetail(pid);showPage('cart');openCheckoutModal();}
+
+// ============== REVIEWS ==============
+function renderAllReviews(){
+  document.getElementById('allReviews').innerHTML=reviews.map(r=>`
+    <div class="review-card"><div class="review-header"><div class="review-avatar">${r.name[0]}</div><div><div class="review-name">${r.name}</div><div class="review-source">📘 Facebook</div></div></div><div class="review-text">"${r.text}"</div><div class="review-stars">⭐⭐⭐⭐⭐</div></div>`).join('');
+}
+
+// ============== CART ==============
+function addToCart(pid){const p=products.find(x=>x.id===pid);if(!p)return;addToCartObj(p);showToast('✅ أُضيف: '+p.name);}
+function addToCartObj(p){const e=cart.find(i=>i.id===p.id);if(e)e.qty++;else cart.push({...p,qty:1});updateCartBadge();}
+function updateCartBadge(){const t=cart.reduce((s,i)=>s+i.qty,0);const b=document.getElementById('cartBadge');b.textContent=t;b.classList.toggle('show',t>0);}
+
+function renderCart(){
+  const total=cart.reduce((s,i)=>s+i.price*i.qty,0);const count=cart.reduce((s,i)=>s+i.qty,0);
+  document.getElementById('cartCountLabel').textContent=count+' منتج';
+  document.getElementById('cartCountSummary').textContent=count+' منتج';
+  document.getElementById('cartTotalSummary').textContent=(total+50)+' ج.م';
+  if(!cart.length){
+    document.getElementById('cartItems').innerHTML=`<div class="cart-empty"><div style="font-size:80px">🛒</div><div style="font-size:22px;font-weight:900;margin-top:16px">السلة فارغة!</div><div style="font-size:14px;color:var(--gray);margin-top:8px">لم تضف أي منتجات بعد</div><button class="btn btn-primary" onclick="showPage('products')" style="margin-top:20px;width:auto;padding:14px 28px">🛍️ تصفح المنتجات</button></div>`;
+    document.getElementById('cartSummary').style.display='none';
+  } else {
+    document.getElementById('cartItems').innerHTML=cart.map(item=>`
+      <div class="cart-item">
+        <img class="cart-item-img" src="${item.img}" alt="${item.name}"/>
+        <div class="cart-item-info">
+          <div class="cart-item-name">${item.name}</div>
+          <div class="cart-item-price">${item.price} ج.م</div>
+          <div class="cart-qty-row">
+            <button class="cart-qty-btn" onclick="cartQty('${item.id}',-1)">−</button>
+            <span class="cart-qty-num">${item.qty}</span>
+            <button class="cart-qty-btn" onclick="cartQty('${item.id}',1)">+</button>
+          </div>
+        </div>
+        <div class="cart-item-right">
+          <div class="cart-item-total">${item.price*item.qty} ج.م</div>
+          <button class="cart-remove-btn" onclick="removeFromCart('${item.id}')">🗑️</button>
+        </div>
+      </div>`).join('');
+    document.getElementById('cartSummary').style.display='block';
+  }
+}
+function cartQty(id,d){const item=cart.find(i=>i.id===id);if(!item)return;item.qty+=d;if(item.qty<=0)cart=cart.filter(i=>i.id!==id);updateCartBadge();renderCart();}
+function removeFromCart(id){cart=cart.filter(i=>i.id!==id);updateCartBadge();renderCart();showToast('🗑️ تم الحذف');}
+
+function getOrders(){try{return JSON.parse(localStorage.getItem('mazraa_orders')||'[]')}catch{return[]}}
+function saveOrder(order){const o=getOrders();o.unshift(order);localStorage.setItem('mazraa_orders',JSON.stringify(o));updateOrdersBadge();}
+function updateOrdersBadge(){const el=document.getElementById('ordersCountBadge');if(el)el.textContent=getOrders().length;}
+
+function openCheckoutModal(){
+  if(!cart.length){showToast('⚠️ السلة فارغة');return;}
+  const total=cart.reduce((s,i)=>s+i.price*i.qty,0)+50;
+  document.getElementById('modalTotal').textContent=total+' ج.م';
+  document.getElementById('checkoutModal').classList.add('open');
+}
+function closeCheckoutModal(){document.getElementById('checkoutModal').classList.remove('open');}
+
+async function sendToGoogleSheet(payload){
+  if(!GOOGLE_SHEET_URL || GOOGLE_SHEET_URL==='YOUR_GOOGLE_SCRIPT_WEB_APP_URL') return;
+  try{
+    await fetch(GOOGLE_SHEET_URL,{
+      method:'POST',
+      mode:'no-cors',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify(payload)
+    });
+  }catch(err){console.error('Google Sheet Error:',err);}
+}
+
+async function submitOrder(){
+  const name=document.getElementById('oName').value.trim();
+  const phone=document.getElementById('oPhone').value.trim();
+  const gov=document.getElementById('oGov').value;
+  const addr=document.getElementById('oAddress').value.trim();
+  const notes=document.getElementById('oNotes').value.trim();
+  if(!name||!phone||!gov||!addr){showToast('⚠️ من فضلك أكمل البيانات المطلوبة');return;}
+  const btn=document.querySelector('#checkoutBody .btn-primary');
+  if(btn){btn.disabled=true;btn.textContent='⏳ جاري إرسال الطلب...';}
+  const subtotal=cart.reduce((s,i)=>s+i.price*i.qty,0);
+  const orderId='MP-'+(1000+Math.floor(Math.random()*9000));
+  const itemsText=cart.map(i=>`${i.name} × ${i.qty} (${i.price*i.qty} ج.م)`).join(' | ');
+  const order={
+    type:'order',id:orderId,name,phone,gov,addr,notes,
+    items:[...cart],itemsText,subtotal,shipping:50,total:subtotal+50,
+    date:new Date().toLocaleDateString('ar-EG'),status:'تم استلام الطلب'
+  };
+  await sendToGoogleSheet(order);
+  saveOrder(order);
+  cart=[];updateCartBadge();renderCart();closeCheckoutModal();
+  if(btn){btn.disabled=false;btn.textContent='✅ تأكيد وإرسال الطلب';}
+  document.getElementById('oName').value='';document.getElementById('oPhone').value='';
+  document.getElementById('oGov').value='';document.getElementById('oAddress').value='';document.getElementById('oNotes').value='';
+  openOrdersModal(orderId);
+}
+
+function openOrdersModal(newOrderId=null){
+  const orders=getOrders();
+  const list=document.getElementById('ordersList');
+  let html=newOrderId?`<div style="background:rgba(48,115,64,.12);border:1.5px solid var(--primary);border-radius:14px;padding:16px;text-align:center;margin-bottom:14px"><div style="font-size:36px">🎉</div><div style="font-weight:900;color:var(--primary);font-size:16px;margin-top:4px">تم تأكيد طلبك بنجاح!</div><div style="font-size:13px;color:var(--black);margin-top:4px">رقم الطلب: <b>#${newOrderId}</b></div><div style="font-size:12px;color:var(--gray);margin-top:4px">سيتواصل معك فريق المزرعة بيور قريباً لتأكيد التوصيل</div></div>`:'';
+  if(!orders.length){html+='<div style="text-align:center;padding:30px;color:var(--gray)">لا توجد طلبات سابقة حتى الآن</div>';}
+  else{
+    html+=orders.map(o=>`
+      <div class="order-card">
+        <div class="order-top"><span class="order-id">#${o.id}</span><span class="order-status">${o.status}</span></div>
+        <div style="font-size:12px;color:var(--gray);margin-bottom:6px">📅 ${o.date} • 📍 ${o.gov} - ${o.addr}</div>
+        <div style="font-size:12px;color:var(--black);margin-bottom:6px">${o.items.map(i=>`${i.name} × ${i.qty}`).join(' ، ')}</div>
+        <div style="font-weight:900;color:var(--primary);font-size:14px">الإجمالي: ${o.total} ج.م (الدفع عند الاستلام)</div>
+      </div>`).join('');
+  }
+  list.innerHTML=html;
+  document.getElementById('ordersModal').classList.add('open');
+}
+function closeOrdersModal(){document.getElementById('ordersModal').classList.remove('open');}
+
+// ============== CONTACT ==============
+async function sendContactMessage(){
+  const name=document.getElementById('cName').value.trim();
+  const phone=document.getElementById('cPhone').value.trim();
+  const msg=document.getElementById('cMessage').value.trim();
+  if(!name||!phone||!msg){showToast('⚠️ أدخل الاسم ورقم الهاتف والرسالة');return;}
+  await sendToGoogleSheet({type:'message',name,phone,message:msg});
+  document.getElementById('cName').value='';document.getElementById('cPhone').value='';document.getElementById('cMessage').value='';
+  showToast('✅ تم استلام رسالتك بنجاح! سنتواصل معك قريباً');
+}
+function openFacebook(){window.open(FB_URL,'_blank');}
+
+// ============== TOAST ==============
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);}
+
+// ============== INIT ==============
+renderHome();renderProducts();updateOrdersBadge();
+</script>
+</body>
+</html>

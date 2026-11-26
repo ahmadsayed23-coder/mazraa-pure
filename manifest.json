@@ -1,0 +1,17 @@
+{
+  "name": "زبدة المزرعة بيور",
+  "short_name": "المزرعة بيور",
+  "description": "زبدة المزرعة بيور — زبدة بالضمان. زبدة وسمنة بلدي طبيعية 100%",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "background_color": "#1e5a2c",
+  "theme_color": "#307340",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://files.easy-orders.net/1776681364795070646.webp",
+      "sizes": "128x128",
+      "type": "image/webp"
+    }
+  ]
+}
