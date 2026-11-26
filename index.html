@@ -9,7 +9,9 @@
   <meta name="apple-mobile-web-app-title" content="زبدة المزرعة بيور" />
   <meta name="description" content="زبدة المزرعة بيور — زبدة بالضمان. زبدة وسمنة بلدي طبيعية 100% من قلب المزرعة." />
   <title>زبدة المزرعة بيور</title>
-  <link rel="manifest" href="manifest.json" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet" />
   <style>
     *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -233,7 +235,10 @@
         <div class="header-subtitle">🏅 زبدة بالضمان</div>
       </div>
     </div>
-    <button class="header-cart-btn" onclick="showPage('cart')">🛒<span class="cart-badge" id="cartBadge">0</span></button>
+    <div style="display:flex;align-items:center;gap:8px">
+      <button id="installBtn" onclick="installPWA()" style="display:none;background:var(--secondary);color:#fff;border:none;border-radius:20px;padding:6px 12px;font-family:'Cairo',sans-serif;font-size:11px;font-weight:900;cursor:pointer">📲 تثبيت</button>
+      <button class="header-cart-btn" onclick="showPage('cart')">🛒<span class="cart-badge" id="cartBadge">0</span></button>
+    </div>
   </header>
 
   <div class="pages">
@@ -729,6 +734,29 @@ function openFacebook(){window.open(FB_URL,'_blank');}
 
 // ============== TOAST ==============
 function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);}
+
+// ============== PWA INSTALL & SERVICE WORKER ==============
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{});});
+}
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',(e)=>{
+  e.preventDefault();
+  deferredPrompt=e;
+  const btn=document.getElementById('installBtn');
+  if(btn) btn.style.display='inline-block';
+});
+async function installPWA(){
+  if(!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const {outcome}=await deferredPrompt.userChoice;
+  if(outcome==='accepted'){
+    const btn=document.getElementById('installBtn');
+    if(btn) btn.style.display='none';
+    showToast('✅ جاري تثبيت تطبيق المزرعة بيور!');
+  }
+  deferredPrompt=null;
+}
 
 // ============== INIT ==============
 renderHome();renderProducts();updateOrdersBadge();
