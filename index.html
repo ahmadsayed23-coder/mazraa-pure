@@ -19,7 +19,7 @@
     OneSignalDeferred.push(async function(OneSignal) {
       await OneSignal.init({
         appId: "b2321055-d050-48e8-9223-88096f9c16c9",
-        serviceWorkerParam: { scope: "/mazraa-pure/push/" },
+        serviceWorkerParam: { scope: "/mazraa-pure/" },
         serviceWorkerPath: "mazraa-pure/OneSignalSDKWorker.js"
       });
     });
@@ -497,6 +497,9 @@ const FB_URL='https://www.facebook.com/mazrahpure';
 const SITE='https://www.elmazra-pure.com';
 // ضع هنا رابط Google Apps Script Web App بعد النشر:
 const GOOGLE_SHEET_URL='https://script.google.com/macros/s/AKfycbzu-4UnG3WA6qXQwhWOx-o0DIlEgYjkpevLpq0OiqoyIkjrrtSsYHaUKQ5x7RoH4KlpAg/exec';
+const APP_SECRET='MP_2026_SECURE_KEY_9841';
+let lastSubmitTime=0;
+function isValidEgyptPhone(p){return /^01[0125][0-9]{8}$/.test(String(p||'').trim());}
 
 const categories=[
   {id:'all',name:'كل المنتجات',icon:'🧈'},
@@ -722,18 +725,22 @@ async function sendToGoogleSheet(payload){
       method:'POST',
       mode:'no-cors',
       headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body:JSON.stringify(payload)
+      body:JSON.stringify({...payload, secret:APP_SECRET})
     });
   }catch(err){console.error('Google Sheet Error:',err);}
 }
 
 async function submitOrder(){
+  const now=Date.now();
+  if(now-lastSubmitTime<15000){showToast('⏳ يرجى الانتظار بضع ثوانٍ قبل إرسال طلب آخر');return;}
   const name=document.getElementById('oName').value.trim();
   const phone=document.getElementById('oPhone').value.trim();
   const gov=document.getElementById('oGov').value;
   const addr=document.getElementById('oAddress').value.trim();
   const notes=document.getElementById('oNotes').value.trim();
   if(!name||!phone||!gov||!addr){showToast('⚠️ من فضلك أكمل البيانات المطلوبة');return;}
+  if(!isValidEgyptPhone(phone)){showToast('⚠️ أدخل رقم موبايل مصري صحيح (11 رقم يبدأ بـ 01)');return;}
+  lastSubmitTime=now;
   const btn=document.querySelector('#checkoutBody .btn-primary');
   if(btn){btn.disabled=true;btn.textContent='⏳ جاري إرسال الطلب...';}
   const subtotal=cart.reduce((s,i)=>s+i.price*i.qty,0);
@@ -767,18 +774,31 @@ function openOrdersModal(newOrderId=null){
         <div style="font-size:12px;color:var(--black);margin-bottom:6px">${(o.items||[]).map(i=>`${esc(i.name)} × ${i.qty}`).join(' ، ')}</div>
         <div style="font-weight:900;color:var(--primary);font-size:14px">الإجمالي: ${o.total} ج.م (الدفع عند الاستلام)</div>
       </div>`).join('');
+    html+=`<button onclick="clearLocalUserData()" style="width:100%;margin-top:8px;padding:10px;border-radius:10px;border:1px solid #ffcdd2;background:#ffebee;color:#c62828;font-family:'Cairo',sans-serif;font-size:12px;font-weight:700;cursor:pointer">🗑️ مسح بياناتي وسجل الطلبات من هذا الجهاز</button>`;
   }
   list.innerHTML=html;
   document.getElementById('ordersModal').classList.add('open');
+}
+function clearLocalUserData(){
+  localStorage.removeItem('mazraa_orders');
+  localStorage.removeItem('mazraa_cart');
+  localStorage.removeItem('mazraa_notifs');
+  cart=[];updateCartBadge();updateOrdersBadge();renderCart();
+  closeOrdersModal();
+  showToast('🗑️ تم مسح جميع بياناتك من هذا الجهاز');
 }
 function closeOrdersModal(){document.getElementById('ordersModal').classList.remove('open');}
 
 // ============== CONTACT ==============
 async function sendContactMessage(){
+  const now=Date.now();
+  if(now-lastSubmitTime<15000){showToast('⏳ يرجى الانتظار بضع ثوانٍ قبل إرسال رسالة أخرى');return;}
   const name=document.getElementById('cName').value.trim();
   const phone=document.getElementById('cPhone').value.trim();
   const msg=document.getElementById('cMessage').value.trim();
   if(!name||!phone||!msg){showToast('⚠️ أدخل الاسم ورقم الهاتف والرسالة');return;}
+  if(!isValidEgyptPhone(phone)){showToast('⚠️ أدخل رقم موبايل مصري صحيح (11 رقم يبدأ بـ 01)');return;}
+  lastSubmitTime=now;
   const btn=document.getElementById('contactSubmitBtn');
   if(btn){btn.disabled=true;btn.textContent='⏳ جاري الإرسال...';}
   await sendToGoogleSheet({type:'message',name,phone,message:msg});
@@ -859,49 +879,46 @@ async function pushAppNotification(title,body){
     }catch{}
   }
 }
-let webPushSubscription;
-function hasWebPushSubscription(){
-  return Boolean(webPushSubscription?.id && webPushSubscription.optedIn);
-}
-function updateWebPushButton(){
-  const button=document.getElementById('enableNotifBtn');
-  if(button) button.style.display=('Notification' in window && !hasWebPushSubscription())?'flex':'none';
-}
-window.OneSignalDeferred?.push((OneSignal)=>{
-  webPushSubscription=OneSignal.User.PushSubscription;
-  webPushSubscription.addEventListener('change',updateWebPushButton);
-  updateWebPushButton();
-});
 async function requestNotifPermission(){
-  if(!webPushSubscription){
-    showToast('⚠️ خدمة إشعارات العروض غير متاحة حاليًا. جرّب تاني بعد تحديث الصفحة.');
+  if(!('Notification' in window)){
+    showToast('⚠️ المتصفح لا يدعم إشعارات النظام، يمكنك متابعة الإشعارات هنا');
     return;
   }
-  if(Notification.permission==='denied'){
+  let granted=false;
+  if(window.OneSignalDeferred){
+    try{
+      await new Promise((resolve)=>{
+        window.OneSignalDeferred.push(async function(OneSignal){
+          try{await OneSignal.Notifications.requestPermission();}catch{}
+          resolve();
+        });
+        setTimeout(resolve,4000);
+      });
+      granted=(Notification.permission==='granted');
+    }catch{}
+  }
+  if(!granted){
+    const perm=await Notification.requestPermission();
+    granted=(perm==='granted');
+  }
+  const btn=document.getElementById('enableNotifBtn');
+  if(granted){
+    if(btn) btn.style.display='none';
+    showToast('✅ تم تفعيل الإشعارات بنجاح!');
+    pushAppNotification('🌿 أهلاً بك في زبدة المزرعة بيور','ستصلك إشعارات العروض الحصرية وحالة طلباتك على هاتفك.');
+    openNotificationsModal();
+  }else{
     showToast('⚠️ يرجى السماح بالإشعارات من إعدادات المتصفح');
-    return;
-  }
-  const button=document.getElementById('enableNotifBtn');
-  if(button) button.disabled=true;
-  try{
-    await webPushSubscription.optIn();
-    if(hasWebPushSubscription()){
-      showToast('✅ تم تفعيل إشعارات العروض');
-    }else{
-      showToast('جاري تفعيل إشعارات العروض. لو ظهر طلب إذن، اختار سماح.');
-    }
-  }catch(error){
-    console.warn('[OneSignal] Web push opt-in failed',error);
-    showToast('⚠️ تعذّر تفعيل إشعارات العروض. جرّب تاني.');
-  }finally{
-    if(button) button.disabled=false;
-    updateWebPushButton();
   }
 }
 function openNotificationsModal(){
   localStorage.setItem('mazraa_notifs_seen','1');
   updateNotifBadge();
-  updateWebPushButton();
+  const btn=document.getElementById('enableNotifBtn');
+  if(btn){
+    if(!('Notification' in window) || Notification.permission==='granted') btn.style.display='none';
+    else btn.style.display='flex';
+  }
   const list=getNotifs();
   document.getElementById('notifList').innerHTML=list.map(n=>`
     <div class="order-card">
