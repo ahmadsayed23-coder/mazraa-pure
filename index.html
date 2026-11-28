@@ -13,6 +13,17 @@
   <link rel="icon" type="image/png" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+  <script>
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    OneSignalDeferred.push(async function(OneSignal) {
+      await OneSignal.init({
+        appId: "b2321055-d050-48e8-9223-88096f9c16c9",
+        serviceWorkerParam: { scope: "/mazraa-pure/" },
+        serviceWorkerPath: "mazraa-pure/OneSignalSDKWorker.js"
+      });
+    });
+  </script>
   <style>
     *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
     :root{
@@ -853,12 +864,28 @@ async function requestNotifPermission(){
     showToast('⚠️ المتصفح لا يدعم إشعارات النظام، يمكنك متابعة الإشعارات هنا');
     return;
   }
-  const perm=await Notification.requestPermission();
+  let granted=false;
+  if(window.OneSignalDeferred){
+    try{
+      await new Promise((resolve)=>{
+        window.OneSignalDeferred.push(async function(OneSignal){
+          try{await OneSignal.Notifications.requestPermission();}catch{}
+          resolve();
+        });
+        setTimeout(resolve,4000);
+      });
+      granted=(Notification.permission==='granted');
+    }catch{}
+  }
+  if(!granted){
+    const perm=await Notification.requestPermission();
+    granted=(perm==='granted');
+  }
   const btn=document.getElementById('enableNotifBtn');
-  if(perm==='granted'){
+  if(granted){
     if(btn) btn.style.display='none';
     showToast('✅ تم تفعيل الإشعارات بنجاح!');
-    pushAppNotification('🌿 أهلاً بك في زبدة المزرعة بيور','ستصلك تنبيهات حالة طلباتك وأحدث العروض الحصرية.');
+    pushAppNotification('🌿 أهلاً بك في زبدة المزرعة بيور','ستصلك إشعارات العروض الحصرية وحالة طلباتك على هاتفك.');
     openNotificationsModal();
   }else{
     showToast('⚠️ يرجى السماح بالإشعارات من إعدادات المتصفح');
