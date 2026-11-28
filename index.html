@@ -237,6 +237,7 @@
     </div>
     <div style="display:flex;align-items:center;gap:8px">
       <button id="installBtn" onclick="installPWA()" style="display:none;background:var(--secondary);color:#fff;border:none;border-radius:20px;padding:6px 12px;font-family:'Cairo',sans-serif;font-size:11px;font-weight:900;cursor:pointer">📲 تثبيت</button>
+      <button class="header-cart-btn" onclick="openNotificationsModal()" title="الإشعارات">🔔<span class="cart-badge show" id="notifBadge">2</span></button>
       <button class="header-cart-btn" onclick="showPage('cart')">🛒<span class="cart-badge" id="cartBadge">0</span></button>
     </div>
   </header>
@@ -462,6 +463,18 @@
       </div>
       <button class="btn btn-primary" onclick="document.getElementById('iosInstallModal').classList.remove('open')" style="margin-top:14px">👍 حسناً، فهمت</button>
     </div>
+  </div>
+</div>
+
+<!-- Notifications Modal -->
+<div class="modal-backdrop" id="notificationsModal">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <div class="modal-title">🔔 الإشعارات والعروض</div>
+      <button class="modal-close" onclick="document.getElementById('notificationsModal').classList.remove('open')">✕</button>
+    </div>
+    <button id="enableNotifBtn" class="btn btn-primary" onclick="requestNotifPermission()" style="margin-bottom:14px">🔔 تفعيل إشعارات الهاتف</button>
+    <div id="notifList"></div>
   </div>
 </div>
 
@@ -726,6 +739,7 @@ async function submitOrder(){
   if(btn){btn.disabled=false;btn.textContent='✅ تأكيد وإرسال الطلب';}
   document.getElementById('oName').value='';document.getElementById('oPhone').value='';
   document.getElementById('oGov').value='';document.getElementById('oAddress').value='';document.getElementById('oNotes').value='';
+  pushAppNotification('🎉 تم تأكيد طلبك #' + orderId, 'الإجمالي: ' + order.total + ' ج.م — سيتواصل معك فريق المزرعة بيور قريباً.');
   openOrdersModal(orderId);
 }
 
@@ -800,13 +814,80 @@ async function installPWA(){
   deferredPrompt=null;
 }
 
+// ============== NOTIFICATIONS ==============
+const defaultNotifs=[
+  {id:'n1',title:'🔥 عرض التجربة (-18%)',body:'1ك زبدة بقري + 1ك زبدة جاموسي بـ 330 ج.م فقط بدلاً من 400 ج.م!',date:'اليوم'},
+  {id:'n2',title:'🍯 هدية العسل الطبيعي',body:'اطلب عرض الـ 5 كيلو أو الـ 10 كيلو زبدة أو سمنة واحصل على عسل طبيعي هدية!',date:'اليوم'}
+];
+function getNotifs(){
+  try{
+    const saved=JSON.parse(localStorage.getItem('mazraa_notifs')||'null');
+    return saved && saved.length ? saved : defaultNotifs;
+  }catch{return defaultNotifs;}
+}
+function saveNotifs(list){try{localStorage.setItem('mazraa_notifs',JSON.stringify(list));}catch{}}
+function updateNotifBadge(){
+  const seen=localStorage.getItem('mazraa_notifs_seen')==='1';
+  const b=document.getElementById('notifBadge');
+  if(b){b.classList.toggle('show',!seen);b.textContent=getNotifs().length;}
+}
+async function pushAppNotification(title,body){
+  const list=getNotifs();
+  list.unshift({id:'n'+Date.now(),title,body,date:new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})});
+  saveNotifs(list.slice(0,15));
+  localStorage.setItem('mazraa_notifs_seen','0');
+  updateNotifBadge();
+  if('Notification' in window && Notification.permission==='granted'){
+    try{
+      const reg=await navigator.serviceWorker?.ready;
+      if(reg && reg.showNotification){
+        await reg.showNotification(title,{body,icon:'./icon-192.png',badge:'./icon-192.png',dir:'rtl',lang:'ar'});
+      }else{
+        new Notification(title,{body,icon:'./icon-192.png'});
+      }
+    }catch{}
+  }
+}
+async function requestNotifPermission(){
+  if(!('Notification' in window)){
+    showToast('⚠️ المتصفح لا يدعم إشعارات النظام، يمكنك متابعة الإشعارات هنا');
+    return;
+  }
+  const perm=await Notification.requestPermission();
+  const btn=document.getElementById('enableNotifBtn');
+  if(perm==='granted'){
+    if(btn) btn.style.display='none';
+    showToast('✅ تم تفعيل الإشعارات بنجاح!');
+    pushAppNotification('🌿 أهلاً بك في زبدة المزرعة بيور','ستصلك تنبيهات حالة طلباتك وأحدث العروض الحصرية.');
+    openNotificationsModal();
+  }else{
+    showToast('⚠️ يرجى السماح بالإشعارات من إعدادات المتصفح');
+  }
+}
+function openNotificationsModal(){
+  localStorage.setItem('mazraa_notifs_seen','1');
+  updateNotifBadge();
+  const btn=document.getElementById('enableNotifBtn');
+  if(btn){
+    if(!('Notification' in window) || Notification.permission==='granted') btn.style.display='none';
+    else btn.style.display='flex';
+  }
+  const list=getNotifs();
+  document.getElementById('notifList').innerHTML=list.map(n=>`
+    <div class="order-card">
+      <div class="order-top"><span class="order-id">${esc(n.title)}</span><span style="font-size:11px;color:var(--gray)">${esc(n.date)}</span></div>
+      <div style="font-size:13px;color:var(--black);line-height:1.6">${esc(n.body)}</div>
+    </div>`).join('');
+  document.getElementById('notificationsModal').classList.add('open');
+}
+
 // ============== MODAL BACKDROP CLOSE ==============
 document.querySelectorAll('.modal-backdrop').forEach(m=>{
   m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');});
 });
 
 // ============== INIT ==============
-renderHome();renderProducts();updateCartBadge();updateOrdersBadge();
+renderHome();renderProducts();updateCartBadge();updateOrdersBadge();updateNotifBadge();
 </script>
 </body>
 </html>
