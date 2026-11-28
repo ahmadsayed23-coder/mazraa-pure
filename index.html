@@ -445,6 +445,26 @@
   </div>
 </div>
 
+<!-- iOS Install Modal -->
+<div class="modal-backdrop" id="iosInstallModal">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <div class="modal-title">📱 تثبيت التطبيق على الآيفون</div>
+      <button class="modal-close" onclick="document.getElementById('iosInstallModal').classList.remove('open')">✕</button>
+    </div>
+    <div style="text-align:center;padding:8px 4px 16px">
+      <img src="./icon-192.png" alt="المزرعة بيور" style="width:72px;height:72px;border-radius:16px;margin-bottom:10px;border:2px solid var(--secondary)" />
+      <div style="font-weight:900;font-size:15px;color:var(--black);margin-bottom:12px">ثبّت "زبدة المزرعة بيور" على شاشة الآيفون في ثانيتين:</div>
+      <div style="background:var(--bg);border-radius:12px;padding:14px;text-align:right;font-size:13px;line-height:2">
+        <div>1️⃣ افتح الرابط في متصفح <b>Safari</b></div>
+        <div>2️⃣ اضغط على زر المشاركة <b>(⬆️)</b> في أسفل الشاشة</div>
+        <div>3️⃣ اختر <b>"إضافة إلى الشاشة الرئيسية"</b> (Add to Home Screen ➕)</div>
+      </div>
+      <button class="btn btn-primary" onclick="document.getElementById('iosInstallModal').classList.remove('open')" style="margin-top:14px">👍 حسناً، فهمت</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -740,6 +760,13 @@ if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{});});
 }
 let deferredPrompt=null;
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)&&!window.MSStream;
+const isStandalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+
+if(isIOS&&!isStandalone){
+  const btn=document.getElementById('installBtn');
+  if(btn) btn.style.display='inline-block';
+}
 window.addEventListener('beforeinstallprompt',(e)=>{
   e.preventDefault();
   deferredPrompt=e;
@@ -747,6 +774,10 @@ window.addEventListener('beforeinstallprompt',(e)=>{
   if(btn) btn.style.display='inline-block';
 });
 async function installPWA(){
+  if(isIOS&&!deferredPrompt){
+    document.getElementById('iosInstallModal').classList.add('open');
+    return;
+  }
   if(!deferredPrompt) return;
   deferredPrompt.prompt();
   const {outcome}=await deferredPrompt.userChoice;
