@@ -859,46 +859,49 @@ async function pushAppNotification(title,body){
     }catch{}
   }
 }
+let webPushSubscription;
+function hasWebPushSubscription(){
+  return Boolean(webPushSubscription?.id && webPushSubscription.optedIn);
+}
+function updateWebPushButton(){
+  const button=document.getElementById('enableNotifBtn');
+  if(button) button.style.display=('Notification' in window && !hasWebPushSubscription())?'flex':'none';
+}
+window.OneSignalDeferred?.push((OneSignal)=>{
+  webPushSubscription=OneSignal.User.PushSubscription;
+  webPushSubscription.addEventListener('change',updateWebPushButton);
+  updateWebPushButton();
+});
 async function requestNotifPermission(){
-  if(!('Notification' in window)){
-    showToast('⚠️ المتصفح لا يدعم إشعارات النظام، يمكنك متابعة الإشعارات هنا');
+  if(!webPushSubscription){
+    showToast('⚠️ خدمة إشعارات العروض غير متاحة حاليًا. جرّب تاني بعد تحديث الصفحة.');
     return;
   }
-  let granted=false;
-  if(window.OneSignalDeferred){
-    try{
-      await new Promise((resolve)=>{
-        window.OneSignalDeferred.push(async function(OneSignal){
-          try{await OneSignal.Notifications.requestPermission();}catch{}
-          resolve();
-        });
-        setTimeout(resolve,4000);
-      });
-      granted=(Notification.permission==='granted');
-    }catch{}
-  }
-  if(!granted){
-    const perm=await Notification.requestPermission();
-    granted=(perm==='granted');
-  }
-  const btn=document.getElementById('enableNotifBtn');
-  if(granted){
-    if(btn) btn.style.display='none';
-    showToast('✅ تم تفعيل الإشعارات بنجاح!');
-    pushAppNotification('🌿 أهلاً بك في زبدة المزرعة بيور','ستصلك إشعارات العروض الحصرية وحالة طلباتك على هاتفك.');
-    openNotificationsModal();
-  }else{
+  if(Notification.permission==='denied'){
     showToast('⚠️ يرجى السماح بالإشعارات من إعدادات المتصفح');
+    return;
+  }
+  const button=document.getElementById('enableNotifBtn');
+  if(button) button.disabled=true;
+  try{
+    await webPushSubscription.optIn();
+    if(hasWebPushSubscription()){
+      showToast('✅ تم تفعيل إشعارات العروض');
+    }else{
+      showToast('جاري تفعيل إشعارات العروض. لو ظهر طلب إذن، اختار سماح.');
+    }
+  }catch(error){
+    console.warn('[OneSignal] Web push opt-in failed',error);
+    showToast('⚠️ تعذّر تفعيل إشعارات العروض. جرّب تاني.');
+  }finally{
+    if(button) button.disabled=false;
+    updateWebPushButton();
   }
 }
 function openNotificationsModal(){
   localStorage.setItem('mazraa_notifs_seen','1');
   updateNotifBadge();
-  const btn=document.getElementById('enableNotifBtn');
-  if(btn){
-    if(!('Notification' in window) || Notification.permission==='granted') btn.style.display='none';
-    else btn.style.display='flex';
-  }
+  updateWebPushButton();
   const list=getNotifs();
   document.getElementById('notifList').innerHTML=list.map(n=>`
     <div class="order-card">
