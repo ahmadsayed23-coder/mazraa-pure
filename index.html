@@ -368,7 +368,7 @@
             <input type="tel" class="input-field" id="cPhone" placeholder="رقم هاتفك *" style="margin-bottom:10px" />
             <textarea class="input-field" id="cMessage" placeholder="اكتب رسالتك أو استفسارك هنا... *"></textarea>
             <div style="height:12px"></div>
-            <button class="btn btn-primary" onclick="sendContactMessage()">📩 إرسال الرسالة</button>
+            <button class="btn btn-primary" id="contactSubmitBtn" onclick="sendContactMessage()">📩 إرسال الرسالة</button>
           </div>
         </div>
       </div>
@@ -512,7 +512,12 @@ const reviews=[
 ];
 
 // ============== STATE ==============
-let cart=[],currentPage='home',selectedCat='all',currentDetail=null,qty=1,heroIndex=0;
+let cart=[];
+try{cart=JSON.parse(localStorage.getItem('mazraa_cart')||'[]');}catch{cart=[];}
+let currentPage='home',prevPage='home',selectedCat='all',currentDetail=null,qty=1,heroIndex=0;
+
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function saveCart(){try{localStorage.setItem('mazraa_cart',JSON.stringify(cart));}catch{}}
 
 // ============== HERO CAROUSEL ==============
 function goSlide(i){
@@ -526,7 +531,10 @@ setInterval(()=>{goSlide((heroIndex+1)%3)},4000);
 function showPage(page,product){
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
-  if(page==='detail'&&product){currentDetail=product;qty=1;renderDetail(product);document.getElementById('page-detail').classList.add('active');}
+  if(page==='detail'&&product){
+    if(currentPage!=='detail') prevPage=currentPage;
+    currentDetail=product;qty=1;renderDetail(product);document.getElementById('page-detail').classList.add('active');
+  }
   else{document.getElementById('page-'+page).classList.add('active');const n=document.getElementById('nav-'+page);if(n)n.classList.add('active');if(page==='cart')renderCart();if(page==='products')renderProducts();if(page==='reviews')renderAllReviews();}
   currentPage=page;
   const ap=document.querySelector('.page.active');if(ap)ap.scrollTop=0;
@@ -563,7 +571,7 @@ function filterProducts(){renderProducts();}
 function renderProducts(){
   renderCatChips();
   const q=(document.getElementById('searchInput')?.value||'').trim().toLowerCase();
-  const f=products.filter(p=>{const mc=selectedCat==='all'||p.cat===selectedCat;const mq=!q||p.name.includes(q)||p.desc.includes(q);return mc&&mq;});
+  const f=products.filter(p=>{const mc=selectedCat==='all'||p.cat===selectedCat;const mq=!q||(p.name+' '+p.desc).toLowerCase().includes(q);return mc&&mq;});
   document.getElementById('resultCount').textContent=f.length+' منتج';
   document.getElementById('productsGrid').innerHTML=f.length?f.map(p=>`
     <div class="product-card" onclick="showPage('detail',products.find(x=>x.id==='${p.id}'))">
@@ -590,7 +598,7 @@ function renderDetail(p){
       <div class="detail-img-wrap">
         <img class="detail-img" src="${p.img}" alt="${p.name}"/>
         ${p.discount?`<div class="discount-badge" style="position:absolute;top:16px;left:16px;font-size:14px;padding:4px 12px">-${p.discount}%</div>`:''}
-        <button onclick="showPage('products')" style="position:absolute;top:16px;right:12px;background:rgba(255,255,255,.9);border:none;border-radius:50%;width:40px;height:40px;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center">←</button>
+        <button onclick="showPage(prevPage||'products')" style="position:absolute;top:16px;right:12px;background:rgba(255,255,255,.9);border:none;border-radius:50%;width:40px;height:40px;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center">←</button>
       </div>
       <div class="detail-content">
         <div class="detail-name">${p.name}</div>
@@ -636,7 +644,7 @@ function renderAllReviews(){
 
 // ============== CART ==============
 function addToCart(pid){const p=products.find(x=>x.id===pid);if(!p)return;addToCartObj(p);showToast('✅ أُضيف: '+p.name);}
-function addToCartObj(p){const e=cart.find(i=>i.id===p.id);if(e)e.qty++;else cart.push({...p,qty:1});updateCartBadge();}
+function addToCartObj(p){const e=cart.find(i=>i.id===p.id);if(e)e.qty++;else cart.push({...p,qty:1});saveCart();updateCartBadge();}
 function updateCartBadge(){const t=cart.reduce((s,i)=>s+i.qty,0);const b=document.getElementById('cartBadge');b.textContent=t;b.classList.toggle('show',t>0);}
 
 function renderCart(){
@@ -668,8 +676,8 @@ function renderCart(){
     document.getElementById('cartSummary').style.display='block';
   }
 }
-function cartQty(id,d){const item=cart.find(i=>i.id===id);if(!item)return;item.qty+=d;if(item.qty<=0)cart=cart.filter(i=>i.id!==id);updateCartBadge();renderCart();}
-function removeFromCart(id){cart=cart.filter(i=>i.id!==id);updateCartBadge();renderCart();showToast('🗑️ تم الحذف');}
+function cartQty(id,d){const item=cart.find(i=>i.id===id);if(!item)return;item.qty+=d;if(item.qty<=0)cart=cart.filter(i=>i.id!==id);saveCart();updateCartBadge();renderCart();}
+function removeFromCart(id){cart=cart.filter(i=>i.id!==id);saveCart();updateCartBadge();renderCart();showToast('🗑️ تم الحذف');}
 
 function getOrders(){try{return JSON.parse(localStorage.getItem('mazraa_orders')||'[]')}catch{return[]}}
 function saveOrder(order){const o=getOrders();o.unshift(order);localStorage.setItem('mazraa_orders',JSON.stringify(o));updateOrdersBadge();}
@@ -714,7 +722,7 @@ async function submitOrder(){
   };
   await sendToGoogleSheet(order);
   saveOrder(order);
-  cart=[];updateCartBadge();renderCart();closeCheckoutModal();
+  cart=[];saveCart();updateCartBadge();renderCart();closeCheckoutModal();
   if(btn){btn.disabled=false;btn.textContent='✅ تأكيد وإرسال الطلب';}
   document.getElementById('oName').value='';document.getElementById('oPhone').value='';
   document.getElementById('oGov').value='';document.getElementById('oAddress').value='';document.getElementById('oNotes').value='';
@@ -729,9 +737,9 @@ function openOrdersModal(newOrderId=null){
   else{
     html+=orders.map(o=>`
       <div class="order-card">
-        <div class="order-top"><span class="order-id">#${o.id}</span><span class="order-status">${o.status}</span></div>
-        <div style="font-size:12px;color:var(--gray);margin-bottom:6px">📅 ${o.date} • 📍 ${o.gov} - ${o.addr}</div>
-        <div style="font-size:12px;color:var(--black);margin-bottom:6px">${o.items.map(i=>`${i.name} × ${i.qty}`).join(' ، ')}</div>
+        <div class="order-top"><span class="order-id">#${esc(o.id)}</span><span class="order-status">${esc(o.status)}</span></div>
+        <div style="font-size:12px;color:var(--gray);margin-bottom:6px">📅 ${esc(o.date)} • 📍 ${esc(o.gov)} - ${esc(o.addr)}</div>
+        <div style="font-size:12px;color:var(--black);margin-bottom:6px">${(o.items||[]).map(i=>`${esc(i.name)} × ${i.qty}`).join(' ، ')}</div>
         <div style="font-weight:900;color:var(--primary);font-size:14px">الإجمالي: ${o.total} ج.م (الدفع عند الاستلام)</div>
       </div>`).join('');
   }
@@ -746,7 +754,10 @@ async function sendContactMessage(){
   const phone=document.getElementById('cPhone').value.trim();
   const msg=document.getElementById('cMessage').value.trim();
   if(!name||!phone||!msg){showToast('⚠️ أدخل الاسم ورقم الهاتف والرسالة');return;}
+  const btn=document.getElementById('contactSubmitBtn');
+  if(btn){btn.disabled=true;btn.textContent='⏳ جاري الإرسال...';}
   await sendToGoogleSheet({type:'message',name,phone,message:msg});
+  if(btn){btn.disabled=false;btn.textContent='📩 إرسال الرسالة';}
   document.getElementById('cName').value='';document.getElementById('cPhone').value='';document.getElementById('cMessage').value='';
   showToast('✅ تم استلام رسالتك بنجاح! سنتواصل معك قريباً');
 }
@@ -760,7 +771,7 @@ if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{});});
 }
 let deferredPrompt=null;
-const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)&&!window.MSStream;
+const isIOS=(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))&&!window.MSStream;
 const isStandalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
 
 if(isIOS&&!isStandalone){
@@ -789,8 +800,13 @@ async function installPWA(){
   deferredPrompt=null;
 }
 
+// ============== MODAL BACKDROP CLOSE ==============
+document.querySelectorAll('.modal-backdrop').forEach(m=>{
+  m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');});
+});
+
 // ============== INIT ==============
-renderHome();renderProducts();updateOrdersBadge();
+renderHome();renderProducts();updateCartBadge();updateOrdersBadge();
 </script>
 </body>
 </html>
