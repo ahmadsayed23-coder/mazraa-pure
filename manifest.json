@@ -2,7 +2,7 @@
   "name": "زبدة المزرعة بيور",
   "short_name": "المزرعة بيور",
   "description": "زبدة المزرعة بيور — زبدة بالضمان. زبدة وسمنة بلدي طبيعية 100%",
-  "id": "/mazraa-pure/",
+  "id": "/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
