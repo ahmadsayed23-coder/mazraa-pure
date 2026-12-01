@@ -724,15 +724,24 @@ function openCheckoutModal(){
 function closeCheckoutModal(){document.getElementById('checkoutModal').classList.remove('open');}
 
 async function sendToGoogleSheet(payload){
-  if(!GOOGLE_SHEET_URL || GOOGLE_SHEET_URL==='YOUR_GOOGLE_SCRIPT_WEB_APP_URL') return;
   try{
-    await fetch(GOOGLE_SHEET_URL,{
+    const response=await fetch(GOOGLE_SHEET_URL,{
       method:'POST',
-      mode:'no-cors',
+      credentials:'omit',
       headers:{'Content-Type':'text/plain;charset=utf-8'},
       body:JSON.stringify({...payload, secret:APP_SECRET})
     });
-  }catch(err){console.error('Google Sheet Error:',err);}
+    if(response.ok){
+      const {status}=await response.json();
+      if(status==='success') return true;
+      if(status==='rate_limited'){
+        showToast('⏳ تم الإرسال عدة مرات من نفس الرقم. حاول بعد دقائق.');
+        return false;
+      }
+    }
+  }catch(error){console.error('Submission error:',error);}
+  showToast('⚠️ لم يتأكد الإرسال. راجع بياناتك وحاول مرة أخرى.');
+  return false;
 }
 
 async function submitOrder(){
@@ -756,10 +765,11 @@ async function submitOrder(){
     items:[...cart],itemsText,subtotal,shipping:50,total:subtotal+50,
     date:new Date().toLocaleDateString('ar-EG'),status:'تم استلام الطلب'
   };
-  await sendToGoogleSheet(order);
+  const sent=await sendToGoogleSheet(order);
+  if(btn){btn.disabled=false;btn.textContent='✅ تأكيد وإرسال الطلب';}
+  if(!sent) return;
   saveOrder(order);
   cart=[];saveCart();updateCartBadge();renderCart();closeCheckoutModal();
-  if(btn){btn.disabled=false;btn.textContent='✅ تأكيد وإرسال الطلب';}
   document.getElementById('oName').value='';document.getElementById('oPhone').value='';
   document.getElementById('oGov').value='';document.getElementById('oAddress').value='';document.getElementById('oNotes').value='';
   pushAppNotification('🎉 تم تأكيد طلبك #' + orderId, 'الإجمالي: ' + order.total + ' ج.م — سيتواصل معك فريق المزرعة بيور قريباً.');
@@ -806,8 +816,9 @@ async function sendContactMessage(){
   lastSubmitTime=now;
   const btn=document.getElementById('contactSubmitBtn');
   if(btn){btn.disabled=true;btn.textContent='⏳ جاري الإرسال...';}
-  await sendToGoogleSheet({type:'message',name,phone,message:msg});
+  const sent=await sendToGoogleSheet({type:'message',name,phone,message:msg});
   if(btn){btn.disabled=false;btn.textContent='📩 إرسال الرسالة';}
+  if(!sent) return;
   document.getElementById('cName').value='';document.getElementById('cPhone').value='';document.getElementById('cMessage').value='';
   showToast('✅ تم استلام رسالتك بنجاح! سنتواصل معك قريباً');
 }
