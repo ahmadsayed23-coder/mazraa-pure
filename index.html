@@ -260,13 +260,17 @@
       <div class="page-content">
         <!-- Hero Carousel -->
         <div class="hero-carousel" id="heroCarousel">
-          <img class="hero-slide active" src="https://files.easy-orders.net/1776952263577894095.jpeg" alt="السعر على أد اليد" />
-          <img class="hero-slide" src="https://files.easy-orders.net/1776951813681179478.jpeg" alt="عرض التجربة" />
-          <img class="hero-slide" src="https://files.easy-orders.net/1776952066811575955.jpeg" alt="المزرعة بيور" />
+          <img class="hero-slide active" src="https://files.easy-orders.net/1796144166797845138.png" alt="السعر على أد اليد" />
+          <img class="hero-slide" src="https://files.easy-orders.net/1796144184172098849.png" alt="عرض تجربة السمنة" />
+          <img class="hero-slide" src="https://files.easy-orders.net/1796144193453817226.png" alt="عرض تجربة الزبدة" />
+          <img class="hero-slide" src="https://files.easy-orders.net/1796144206614271019.png" alt="عرض السمنة الجاموسي" />
+          <img class="hero-slide" src="https://files.easy-orders.net/1776952263577894095.jpeg" alt="عروض المزرعة بيور" />
           <div class="hero-dots">
-            <button class="hero-dot active" onclick="goSlide(0)"></button>
-            <button class="hero-dot" onclick="goSlide(1)"></button>
-            <button class="hero-dot" onclick="goSlide(2)"></button>
+            <button class="hero-dot active" onclick="goSlide(0)" aria-label="السعر على أد اليد"></button>
+            <button class="hero-dot" onclick="goSlide(1)" aria-label="عرض تجربة السمنة"></button>
+            <button class="hero-dot" onclick="goSlide(2)" aria-label="عرض تجربة الزبدة"></button>
+            <button class="hero-dot" onclick="goSlide(3)" aria-label="عرض السمنة الجاموسي"></button>
+            <button class="hero-dot" onclick="goSlide(4)" aria-label="عروض المزرعة بيور"></button>
           </div>
         </div>
 
@@ -513,9 +517,9 @@ const products=[
   {id:'1',name:'1ك زبدة جاموسي',price:170,oldPrice:200,cat:'single',img:'https://files.easy-orders.net/1789466984178668366.png',desc:'1 كيلو زبدة جاموسي — طبيعية 100% من حليب الجاموس',avail:true,rating:4.8,discount:15},
   {id:'2',name:'1ك زبدة بقري',price:160,oldPrice:190,cat:'single',img:'https://files.easy-orders.net/1789466960748469480.png',desc:'1 كيلو زبدة بقري — طبيعية 100% من حليب البقر',avail:true,rating:4.7,discount:16},
   {id:'3',name:'1ك جبنة موتزاريلا',price:180,oldPrice:200,cat:'single',img:'https://files.easy-orders.net/1791812906149069526.jpeg',desc:'جبنة موتزاريلا طازجة من حليب طبيعي عالي الجودة، مثالية للبيتزا والسلطات',avail:true,rating:4.7,discount:10},
-  {id:'4',name:'1ك سمنة بقري',price:190,oldPrice:210,cat:'single',img:'https://files.easy-orders.net/1789472657883005906.png',desc:'1 ك سمنة بقري — سمنة طبيعية 100%',avail:true,rating:4.8,discount:10},
+  {id:'4',name:'1ك سمنة بقري',price:190,oldPrice:210,cat:'single',img:'https://files.easy-orders.net/1796049544583557835.png',desc:'1 ك سمنة بقري — سمنة طبيعية 100%',avail:true,rating:4.8,discount:10},
   {id:'5',name:'1ك عسل',price:170,oldPrice:190,cat:'single',img:'https://files.easy-orders.net/1776773086191398672.jpeg',desc:'عسل طبيعي 100% من إنتاج المزرعة',avail:true,rating:4.9,discount:11},
-  {id:'6',name:'1ك سمنة جاموسي',price:200,oldPrice:240,cat:'single',img:'https://files.easy-orders.net/1789472613960665916.png',desc:'1 ك سمنة جاموسي — سمنة طبيعية 100%',avail:true,rating:4.9,discount:17},
+  {id:'6',name:'1ك سمنة جاموسي',price:200,oldPrice:240,cat:'single',img:'https://files.easy-orders.net/1796138184167193347.jpeg',desc:'1 ك سمنة جاموسي — سمنة طبيعية 100%',avail:true,rating:4.9,discount:17},
   // عروض الزبدة
   {id:'7',name:'عرض التجربة 1ك بقري + 1ك جاموسي',price:330,oldPrice:400,cat:'butter',img:'https://files.easy-orders.net/1789469038463944911.png',desc:'1ك زبدة بقري + 1ك زبدة جاموسي — زبدة طبيعية 100%',avail:true,rating:4.9,discount:18},
   {id:'8',name:'5ك زبدة جاموسي + نص عسل هدية',price:850,oldPrice:1000,cat:'butter',img:'https://files.easy-orders.net/1791892009915726095.png',desc:'5 كيلو زبدة جاموسي مع نص كيلو عسل هدية',avail:true,rating:5.0,discount:15},
@@ -523,11 +527,11 @@ const products=[
   {id:'10',name:'10ك زبدة جاموسي + كيلو عسل هدية',price:1700,oldPrice:2000,cat:'butter',img:'https://files.easy-orders.net/1789466806203200154.png',desc:'10 كيلو زبدة بلدي جاموسي + كيلو عسل هدية',avail:true,rating:5.0,discount:15},
   {id:'11',name:'10ك زبدة بقري + كيلو عسل هدية',price:1600,oldPrice:1900,cat:'butter',img:'https://files.easy-orders.net/1789466843053541291.png',desc:'10 كيلو زبدة بلدي بقري + كيلو عسل هدية',avail:true,rating:4.9,discount:16},
   // عروض السمنة
-  {id:'12',name:'عرض التجربة 1ك سمنة جاموسي + 1ك بقري',price:390,oldPrice:500,cat:'ghee',img:'https://files.easy-orders.net/1791891191060156970.png',desc:'عرض التجربة: 1 ك سمنة جاموسي + 1 ك سمنة بقري',avail:true,rating:4.8,discount:22},
-  {id:'13',name:'5ك سمنة بقري + نص عسل هدية',price:950,oldPrice:1200,cat:'ghee',img:'https://files.easy-orders.net/1789472807787155951.png',desc:'5 كيلو سمنة بلدي بقري + نص كيلو عسل هدية',avail:true,rating:4.7,discount:21},
-  {id:'14',name:'5ك سمنة جاموسي + نص عسل هدية',price:1000,oldPrice:1200,cat:'ghee',img:'https://files.easy-orders.net/1789472746023657160.png',desc:'5 كيلو سمنة جاموسي + نص كيلو عسل هدية',avail:true,rating:4.9,discount:17},
-  {id:'15',name:'10ك سمنة جاموسي + كيلو عسل هدية',price:2000,oldPrice:2400,cat:'ghee',img:'https://files.easy-orders.net/1789472778000951091.png',desc:'10 كيلو سمنة بلدي جاموسي + كيلو عسل هدية',avail:true,rating:5.0,discount:17},
-  {id:'16',name:'10ك سمنة بقري + كيلو عسل هدية',price:1900,oldPrice:2300,cat:'ghee',img:'https://files.easy-orders.net/1789472838361570754.png',desc:'10 كيلو سمنة بلدي بقري + كيلو عسل هدية',avail:true,rating:4.8,discount:17},
+  {id:'12',name:'عرض التجربة 1ك سمنة جاموسي + 1ك بقري',price:390,oldPrice:500,cat:'ghee',img:'https://files.easy-orders.net/1796050680081027275.png',desc:'عرض التجربة: 1 ك سمنة جاموسي + 1 ك سمنة بقري',avail:true,rating:4.8,discount:22},
+  {id:'13',name:'5ك سمنة بقري + نص عسل هدية',price:950,oldPrice:1200,cat:'ghee',img:'https://files.easy-orders.net/1795952136062652296.png',desc:'5 كيلو سمنة بلدي بقري + نص كيلو عسل هدية',avail:true,rating:4.7,discount:21},
+  {id:'14',name:'5ك سمنة جاموسي + نص عسل هدية',price:1000,oldPrice:1200,cat:'ghee',img:'https://files.easy-orders.net/1796050034492073968.png',desc:'5 كيلو سمنة جاموسي + نص كيلو عسل هدية',avail:true,rating:4.9,discount:17},
+  {id:'15',name:'10ك سمنة جاموسي + كيلو عسل هدية',price:2000,oldPrice:2400,cat:'ghee',img:'https://files.easy-orders.net/1796048773222555645.png',desc:'10 كيلو سمنة بلدي جاموسي + كيلو عسل هدية',avail:true,rating:5.0,discount:17},
+  {id:'16',name:'10ك سمنة بقري + كيلو عسل هدية',price:1900,oldPrice:2300,cat:'ghee',img:'https://files.easy-orders.net/1796050652124502471.png',desc:'10 كيلو سمنة بلدي بقري + كيلو عسل هدية',avail:true,rating:4.8,discount:17},
 ];
 
 const reviews=[
@@ -547,12 +551,13 @@ function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function saveCart(){try{localStorage.setItem('mazraa_cart',JSON.stringify(cart));}catch{}}
 
 // ============== HERO CAROUSEL ==============
+const heroSlides = document.querySelectorAll('.hero-slide');
 function goSlide(i){
   heroIndex=i;
-  document.querySelectorAll('.hero-slide').forEach((s,j)=>{s.classList.toggle('active',j===i)});
+  heroSlides.forEach((s,j)=>{s.classList.toggle('active',j===i)});
   document.querySelectorAll('.hero-dot').forEach((d,j)=>{d.classList.toggle('active',j===i)});
 }
-setInterval(()=>{goSlide((heroIndex+1)%3)},4000);
+setInterval(()=>{goSlide((heroIndex+1)%heroSlides.length)},4000);
 
 // ============== NAV ==============
 function showPage(page,product){
@@ -685,7 +690,7 @@ function renderCart(){
   } else {
     document.getElementById('cartItems').innerHTML=cart.map(item=>`
       <div class="cart-item">
-        <img class="cart-item-img" src="${item.img}" alt="${item.name}"/>
+        <img class="cart-item-img" src="${esc(products.find(product => product.id === item.id)?.img || item.img)}" alt="${item.name}"/>
         <div class="cart-item-info">
           <div class="cart-item-name">${item.name}</div>
           <div class="cart-item-price">${item.price} ج.م</div>
