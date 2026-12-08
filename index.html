@@ -20,7 +20,7 @@
       await OneSignal.init({
         appId: "b2321055-d050-48e8-9223-88096f9c16c9",
         serviceWorkerParam: { scope: "/" },
-        serviceWorkerPath: "OneSignalSDKWorker.js"
+        serviceWorkerPath: "sw.js"
       });
     });
   </script>
@@ -888,7 +888,7 @@ async function pushAppNotification(title,body){
     try{
       const reg=await navigator.serviceWorker?.ready;
       if(reg && reg.showNotification){
-        await reg.showNotification(title,{body,icon:'./icon-192.png',badge:'./icon-192.png',dir:'rtl',lang:'ar'});
+        await reg.showNotification(title,{body,icon:'./icon-192.png',badge:'./icon-192.png',dir:'rtl',lang:'ar',data:{local:true}});
       }else{
         new Notification(title,{body,icon:'./icon-192.png'});
       }
