@@ -24,6 +24,20 @@
       });
     });
   </script>
+  <!-- Meta Pixel: نفس مجموعة بيانات المتجر الرئيسي -->
+  <script>
+    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+    const FB_PIXEL_ID='1130135769363081';
+    // معرّف ثابت للجهاز (external_id) + بيانات آخر طلب لو موجودة؛ البيكسل بيشفّرها SHA-256 قبل الإرسال
+    function fbUserData(){
+      let vid,ud={country:'eg'};
+      try{vid=localStorage.getItem('mazraa_vid');if(!vid){vid=crypto.randomUUID();localStorage.setItem('mazraa_vid',vid);}Object.assign(ud,JSON.parse(localStorage.getItem('mazraa_fbud')||'{}'));}catch{}
+      if(vid)ud.external_id=vid;
+      return ud;
+    }
+    fbq('init',FB_PIXEL_ID,fbUserData());
+    fbq('track','PageView');
+  </script>
   <style>
     *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
     :root{
@@ -566,6 +580,7 @@ function showPage(page,product){
   if(page==='detail'&&product){
     if(currentPage!=='detail') prevPage=currentPage;
     currentDetail=product;qty=1;renderDetail(product);document.getElementById('page-detail').classList.add('active');
+    fbq('track','ViewContent',{content_name:product.name,content_type:'product',value:product.price,currency:'EGP'});
   }
   else{document.getElementById('page-'+page).classList.add('active');const n=document.getElementById('nav-'+page);if(n)n.classList.add('active');if(page==='cart')renderCart();if(page==='products')renderProducts();if(page==='reviews')renderAllReviews();}
   currentPage=page;
@@ -676,7 +691,7 @@ function renderAllReviews(){
 
 // ============== CART ==============
 function addToCart(pid){const p=products.find(x=>x.id===pid);if(!p)return;addToCartObj(p);showToast('✅ أُضيف: '+p.name);}
-function addToCartObj(p){const e=cart.find(i=>i.id===p.id);if(e)e.qty++;else cart.push({...p,qty:1});saveCart();updateCartBadge();}
+function addToCartObj(p){const e=cart.find(i=>i.id===p.id);if(e)e.qty++;else cart.push({...p,qty:1});saveCart();updateCartBadge();fbq('track','AddToCart',{content_name:p.name,content_type:'product',value:p.price,currency:'EGP'});}
 function updateCartBadge(){const t=cart.reduce((s,i)=>s+i.qty,0);const b=document.getElementById('cartBadge');b.textContent=t;b.classList.toggle('show',t>0);}
 
 function renderCart(){
@@ -720,6 +735,7 @@ function openCheckoutModal(){
   const total=cart.reduce((s,i)=>s+i.price*i.qty,0)+50;
   document.getElementById('modalTotal').textContent=total+' ج.م';
   document.getElementById('checkoutModal').classList.add('open');
+  fbq('track','InitiateCheckout',{value:total,currency:'EGP',num_items:cart.reduce((s,i)=>s+i.qty,0)});
 }
 function closeCheckoutModal(){document.getElementById('checkoutModal').classList.remove('open');}
 
@@ -769,6 +785,10 @@ async function submitOrder(){
   if(btn){btn.disabled=false;btn.textContent='✅ تأكيد وإرسال الطلب';}
   if(!sent) return;
   saveOrder(order);
+  // 01xxxxxxxxx → 201xxxxxxxxx (صيغة دولية بدون +) علشان مطابقة Meta
+  try{localStorage.setItem('mazraa_fbud',JSON.stringify({ph:'2'+phone,fn:name.split(/\s+/)[0]}));}catch{}
+  fbq('init',FB_PIXEL_ID,fbUserData());
+  fbq('track','Purchase',{value:order.total,currency:'EGP',content_type:'product',num_items:order.items.reduce((s,i)=>s+i.qty,0)},{eventID:orderId});
   cart=[];saveCart();updateCartBadge();renderCart();closeCheckoutModal();
   document.getElementById('oName').value='';document.getElementById('oPhone').value='';
   document.getElementById('oGov').value='';document.getElementById('oAddress').value='';document.getElementById('oNotes').value='';
@@ -798,6 +818,7 @@ function clearLocalUserData(){
   localStorage.removeItem('mazraa_orders');
   localStorage.removeItem('mazraa_cart');
   localStorage.removeItem('mazraa_notifs');
+  localStorage.removeItem('mazraa_fbud');
   cart=[];updateCartBadge();updateOrdersBadge();renderCart();
   closeOrdersModal();
   showToast('🗑️ تم مسح جميع بياناتك من هذا الجهاز');
