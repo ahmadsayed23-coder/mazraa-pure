@@ -103,6 +103,7 @@ function priceOrder(items, live) {
 function doPost(e) {
   let d;
   try { d = JSON.parse(e.postData.contents); } catch (err) { return reply({ status: 'error' }); }
+  if ('admin' in d) return admin(d);
   const name = text(d.name, 80), phone = text(d.phone, 11);
   if (!name || !/^01[0125]\d{8}$/.test(phone)) return reply({ status: 'error' });
   if (tooMany('all-' + Math.floor(Date.now() / 60000), 30, 120) || tooMany('p-' + phone, 3, 600)) return reply({ status: 'rate_limited' });
@@ -134,4 +135,45 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
+}
+
+// ============== لوحة التحكم (admin.html) ==============
+// كلمة السر: Project Settings ← Script Properties ← ADMIN_PASSWORD (8 حروف على الأقل)
+const STATUSES = ['جديد', 'اتأكد', 'اتشحن', 'اتسلم', 'اتلغى'];
+
+function admin(d) {
+  const cache = CacheService.getScriptCache(), bad = Number(cache.get('admin-bad') || 0);
+  if (bad >= 10) return reply({ status: 'locked' }); // 10 محاولات غلط ← قفل 10 دقايق
+  const pass = PropertiesService.getScriptProperties().getProperty('ADMIN_PASSWORD');
+  if (!pass || pass.length < 8) return reply({ status: 'nopass' });
+  if (d.admin !== pass) { cache.put('admin-bad', String(bad + 1), 600); return reply({ status: 'auth' }); }
+
+  const book = SpreadsheetApp.getActiveSpreadsheet();
+  const rows = (name, cols, max) => {
+    const sh = book.getSheetByName(name);
+    if (!sh || sh.getLastRow() < 2) return [];
+    const n = Math.min(max, sh.getLastRow() - 1);
+    return sh.getRange(sh.getLastRow() - n + 1, 1, n, cols).getValues().reverse();
+  };
+  const iso = v => v instanceof Date ? v.toISOString() : String(v);
+
+  if (d.action === 'load') {
+    const orders = rows('الطلبات', 10, 500).map(r => ({ id: String(r[0]), date: iso(r[1]), status: String(r[2]), name: String(r[3]),
+      phone: String(r[4]), gov: String(r[5]), addr: String(r[6]), items: String(r[7]), total: Number(r[8]) || 0, notes: String(r[9]) }));
+    const messages = rows('الرسائل', 4, 200).map(r => ({ date: iso(r[0]), name: String(r[1]), phone: String(r[2]), message: String(r[3]) }));
+    return reply({ status: 'success', orders, messages, statuses: STATUSES });
+  }
+  if (d.action === 'status') {
+    if (STATUSES.indexOf(d.value) < 0) return reply({ status: 'error' });
+    const lock = LockService.getScriptLock();
+    try {
+      lock.waitLock(10000);
+      const sh = book.getSheetByName('الطلبات'), n = sh ? sh.getLastRow() - 1 : 0;
+      const i = n > 0 ? sh.getRange(2, 1, n, 1).getValues().findIndex(r => String(r[0]) === String(d.id)) : -1;
+      if (i < 0) return reply({ status: 'notfound' });
+      sh.getRange(i + 2, 3).setValue(d.value);
+      return reply({ status: 'success' });
+    } finally { lock.releaseLock(); }
+  }
+  return reply({ status: 'error' });
 }
