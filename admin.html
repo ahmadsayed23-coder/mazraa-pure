@@ -137,13 +137,13 @@ async function load(){
 function render(){renderKpis();renderTop();renderOrders();renderMessages();}
 
 function renderKpis(){
-  const live=data.orders.filter(o=>o.status!=='اتلغى');
+  const live=data.orders.filter(o=>o.status!==data.statuses[4]);
   const today=cairoDay(Date.now()), weekAgo=Date.now()-7*864e5, month=today.slice(0,7);
   const sum=a=>a.reduce((s,o)=>s+o.total,0);
   const tOrders=live.filter(o=>cairoDay(o.date)===today);
   const week=live.filter(o=>new Date(o.date)>=weekAgo);
   const mOrders=live.filter(o=>cairoDay(o.date).startsWith(month));
-  const fresh=data.orders.filter(o=>o.status==='جديد').length;
+  const fresh=data.orders.filter(o=>o.status===data.statuses[0]).length;
   $('kpis').innerHTML=[
     [fresh,'طلبات جديدة محتاجة تأكيد',fresh>0],
     [tOrders.length+' طلب','طلبات النهارده'],
@@ -157,7 +157,7 @@ function renderKpis(){
 // المنتجات مكتوبة في الشيت كده: "الاسم × الكمية (السعر ج.م)" — سطر لكل منتج
 function renderTop(){
   const count={};
-  for(const o of data.orders){if(o.status==='اتلغى')continue;
+  for(const o of data.orders){if(o.status===data.statuses[4])continue;
     for(const line of o.items.split('\n')){const m=line.match(/^(.*?)\s×\s(\d+)/);if(m)count[m[1]]=(count[m[1]]||0)+Number(m[2]);}}
   const top=Object.entries(count).sort((a,b)=>b[1]-a[1]).slice(0,5), max=top.length?top[0][1]:1;
   $('topProducts').innerHTML='<h3>🏆 الأكثر طلبًا</h3>'+(top.length?top.map(([n,q])=>`<div class="bar"><span title="${esc(n)}">${esc(n)}</span><i style="width:${Math.max(4,q/max*50)}%"></i><b>${q}</b></div>`).join(''):'<div class="empty">لسه مفيش طلبات</div>');

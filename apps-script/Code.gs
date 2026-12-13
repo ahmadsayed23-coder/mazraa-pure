@@ -20,6 +20,11 @@ const PRICES = {
 };
 const SHIPPING = 50;
 
+// نفس ترتيب أعمدة صفحة "الطلبات" في شيت "طلبات المزرعة بيور"
+const ORDER_HEAD = ['رقم الطلب', 'التاريخ والوقت', 'الاسم', 'رقم الموبايل', 'المحافظة', 'العنوان بالتفصيل', 'المنتجات', 'المجموع الفرعي', 'الشحن', 'الإجمالي', 'ملاحظات', 'الحالة'];
+const STATUS_COL = 12;
+const STATUSES = ['طلب جديد', 'اتأكد', 'اتشحن', 'اتسلم', 'اتلغى'];
+
 // رقم المنتج في الموقع ← رقمه في EasyOrders. لو ضفت منتج جديد ضيفه هنا وفي PRICES
 const EO_IDS = {
   '1': 'ab421b7d-4122-456d-bb43-6051b373328e', '2': 'fa3aaf8a-747d-4c28-b756-26d9db5de690',
@@ -123,11 +128,11 @@ function doPost(e) {
     const order = priceOrder(d.items, livePrices());
     if (!/^MP-[A-Z0-9]{4,12}$/.test(id) || !gov || !addr || !order) return reply({ status: 'error' });
 
-    const sh = sheet('الطلبات', ['رقم الطلب', 'التاريخ', 'الحالة', 'الاسم', 'الموبايل', 'المحافظة', 'العنوان', 'المنتجات', 'الإجمالي (محسوب في السيرفر)', 'ملاحظات']);
-    const n = sh.getLastRow() - 1;
-    if (n > 0 && sh.getRange(2, 1, n, 1).getValues().some(r => r[0] === id)) return reply({ status: 'success' }); // نفس الطلب اتبعت مرتين
+    const sh = sheet('الطلبات', ORDER_HEAD);
+    const n = sh.getLastRow() - 1, tag = '#' + id;
+    if (n > 0 && sh.getRange(2, 1, n, 1).getValues().some(r => r[0] === tag)) return reply({ status: 'success' }); // نفس الطلب اتبعت مرتين
     const list = order.items.map(i => `${i.name} × ${i.qty} (${i.line} ج.م)`).join('\n');
-    sh.appendRow([cell(id), new Date(), 'جديد', cell(name), cell(phone), cell(gov), cell(addr), cell(list), order.total, cell(notes)]);
+    sh.appendRow([cell(tag), new Date(), cell(name), cell(phone), cell(gov), cell(addr), cell(list), order.subtotal, SHIPPING, order.total, cell(notes || '-'), STATUSES[0]]);
     return reply({ status: 'success', total: order.total });
   } catch (err) {
     console.error(err);
@@ -139,7 +144,6 @@ function doPost(e) {
 
 // ============== لوحة التحكم (admin.html) ==============
 // كلمة السر: Project Settings ← Script Properties ← ADMIN_PASSWORD (8 حروف على الأقل)
-const STATUSES = ['جديد', 'اتأكد', 'اتشحن', 'اتسلم', 'اتلغى'];
 
 function admin(d) {
   const cache = CacheService.getScriptCache(), bad = Number(cache.get('admin-bad') || 0);
@@ -158,8 +162,11 @@ function admin(d) {
   const iso = v => v instanceof Date ? v.toISOString() : String(v);
 
   if (d.action === 'load') {
-    const orders = rows('الطلبات', 10, 500).map(r => ({ id: String(r[0]), date: iso(r[1]), status: String(r[2]), name: String(r[3]),
-      phone: String(r[4]), gov: String(r[5]), addr: String(r[6]), items: String(r[7]), total: Number(r[8]) || 0, notes: String(r[9]) }));
+    // الطلبات القديمة فيها الإجمالي نص زي "220 ج.م" والموبايل من غير الصفر
+    const num = v => Number(String(v).replace(/[^\d.]/g, '')) || 0;
+    const tel = v => { const t = String(v).replace(/\D/g, ''); return t.length === 10 ? '0' + t : t; };
+    const orders = rows('الطلبات', 12, 500).map(r => ({ id: String(r[0]), date: iso(r[1]), name: String(r[2]), phone: tel(r[3]),
+      gov: String(r[4]), addr: String(r[5]), items: String(r[6]), total: num(r[9]), notes: String(r[10]).replace(/^-$/, ''), status: String(r[11]) }));
     const messages = rows('الرسائل', 4, 200).map(r => ({ date: iso(r[0]), name: String(r[1]), phone: String(r[2]), message: String(r[3]) }));
     return reply({ status: 'success', orders, messages, statuses: STATUSES });
   }
@@ -171,7 +178,7 @@ function admin(d) {
       const sh = book.getSheetByName('الطلبات'), n = sh ? sh.getLastRow() - 1 : 0;
       const i = n > 0 ? sh.getRange(2, 1, n, 1).getValues().findIndex(r => String(r[0]) === String(d.id)) : -1;
       if (i < 0) return reply({ status: 'notfound' });
-      sh.getRange(i + 2, 3).setValue(d.value);
+      sh.getRange(i + 2, STATUS_COL).setValue(d.value);
       return reply({ status: 'success' });
     } finally { lock.releaseLock(); }
   }
