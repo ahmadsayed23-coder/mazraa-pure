@@ -951,6 +951,13 @@ document.querySelectorAll('.modal-backdrop').forEach(m=>{
 
 // ============== INIT ==============
 renderHome();renderProducts();updateCartBadge();updateOrdersBadge();updateNotifBadge();
+// الأسعار الحالية من EasyOrders عن طريق السكريبت، ولو فشل بتفضل الأسعار اللي فوق
+fetch(GOOGLE_SHEET_URL).then(r=>r.json()).then(({prices})=>{
+  if(!prices)return;
+  for(const p of products)if(prices[p.id]){[p.price,p.oldPrice]=prices[p.id];}
+  for(const i of cart)if(prices[i.id]){[i.price,i.oldPrice]=prices[i.id];}
+  saveCart();renderHome();renderProducts();renderCart();updateCartBadge();
+}).catch(()=>{});
 </script>
 </body>
 </html>

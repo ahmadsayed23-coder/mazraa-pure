@@ -7,7 +7,8 @@
 // - حد أقصى 3 طلبات لنفس الرقم كل 10 دقايق، و30 طلب للموقع كله في الدقيقة
 // - الخلايا بتبدأ بـ ' عشان محدش يكتب معادلة (=...) تشتغل جوه الشيت
 
-// لازم تطابق قائمة products في index.html — لو غيرت سعر هناك غيره هنا
+// الأسعار بتتسحب من EasyOrders كل 10 دقايق (livePrices). الأسعار دي احتياطي لو EasyOrders وقع،
+// ولازم تطابق قائمة products في index.html
 const PRICES = {
   '1': ['1ك زبدة جاموسي', 170], '2': ['1ك زبدة بقري', 160], '3': ['1ك جبنة موتزاريلا', 180],
   '4': ['1ك سمنة بقري', 190], '5': ['1ك عسل', 170], '6': ['1ك سمنة جاموسي', 200],
@@ -18,6 +19,54 @@ const PRICES = {
   '15': ['10ك سمنة جاموسي + كيلو عسل هدية', 2000], '16': ['10ك سمنة بقري + كيلو عسل هدية', 1900],
 };
 const SHIPPING = 50;
+
+// رقم المنتج في الموقع ← رقمه في EasyOrders. لو ضفت منتج جديد ضيفه هنا وفي PRICES
+const EO_IDS = {
+  '1': 'ab421b7d-4122-456d-bb43-6051b373328e', '2': 'fa3aaf8a-747d-4c28-b756-26d9db5de690',
+  '3': 'ea8e7fa4-5120-400b-aedc-0dfbc6b8fba0', '4': 'aca7b537-8ce2-4f86-a1ce-a9e3cda5f9e2',
+  '5': '9c1c424c-1051-40c1-8da5-e832c72682b3', '6': '48c27458-6d2d-454f-9357-5d0a3d149d29',
+  '7': 'd7007d53-8895-4190-8f10-2991d45c66e8', '8': 'fb0b561f-b5a1-4111-abe7-f2e324c46976',
+  '9': '6d11ac33-e994-4b55-a5bb-1f37f2ffeb85', '10': 'da370b2f-ee56-43b2-9e86-3f8a843364fd',
+  '11': '4aa1c5bc-f4a5-4109-9b8f-2c55556063e2', '12': '7ea1e8cd-0f27-45f9-8042-2eb9e901663f',
+  '13': 'c07be169-e44b-4e38-907a-e7a3fa261901', '14': '214ffd4e-0937-488b-a75b-bf0db7f2bfd2',
+  '15': '78a14724-d7ec-4762-8bac-9fdd09412bac', '16': '3dd48aaa-133e-4db5-8217-0f5373ce6af3',
+};
+const EO_STORE = 'https://www.elmazra-pure.com'; // EasyOrders بيعرف المتجر من الـ Origin
+
+// يرجع { رقم المنتج: [السعر بعد الخصم, السعر قبل الخصم] } من EasyOrders، أو null لو فشل
+function livePrices() {
+  const cache = CacheService.getScriptCache(), hit = cache.get('eo-prices');
+  if (hit) return JSON.parse(hit);
+  try {
+    const res = UrlFetchApp.fetch('https://api.easy-orders.net/api/v1/products?limit=200&fields=id,price,sale_price',
+      { headers: { Origin: EO_STORE }, muteHttpExceptions: true });
+    const list = JSON.parse(res.getContentText());
+    if (res.getResponseCode() !== 200 || !Array.isArray(list)) return null;
+    const out = parseEasyOrders(list);
+    if (!Object.keys(out).length) return null;
+    cache.put('eo-prices', JSON.stringify(out), 600);
+    return out;
+  } catch (err) { console.error(err); return null; }
+}
+
+function parseEasyOrders(list) {
+  const byEo = {}, out = {};
+  for (const p of list) byEo[p.id] = p;
+  for (const id in EO_IDS) {
+    const p = byEo[EO_IDS[id]], old = Number(p && p.price), sale = Number(p && p.sale_price);
+    const price = sale > 0 ? sale : old;
+    if (price > 0 && price < 1e6) out[id] = [price, old > price ? old : price];
+  }
+  return out;
+}
+
+// الموقع بيسأل هنا عن الأسعار الحالية عشان يعرضها
+function doGet() {
+  const live = livePrices() || {};
+  const prices = {};
+  for (const id in PRICES) prices[id] = live[id] || [PRICES[id][1], PRICES[id][1]];
+  return reply({ status: 'success', prices });
+}
 
 const reply = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 const text = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
@@ -38,13 +87,14 @@ function sheet(name, head) {
 }
 
 // يرجع { items, subtotal, total } أو null لو الطلب فيه حاجة غلط
-function priceOrder(items) {
+function priceOrder(items, live) {
   if (!Array.isArray(items) || !items.length || items.length > 30) return null;
   const out = [];
   for (const i of items) {
     const p = PRICES[String(i && i.id)], qty = Number(i && i.qty);
     if (!p || !Number.isInteger(qty) || qty < 1 || qty > 50) return null;
-    out.push({ name: p[0], qty, line: p[1] * qty });
+    const price = live && live[i.id] ? live[i.id][0] : p[1];
+    out.push({ name: p[0], qty, line: price * qty });
   }
   const subtotal = out.reduce((s, i) => s + i.line, 0);
   return { items: out, subtotal, total: subtotal + SHIPPING };
@@ -69,7 +119,7 @@ function doPost(e) {
     if (d.type !== 'order') return reply({ status: 'error' });
 
     const id = text(d.id, 20), gov = text(d.gov, 40), addr = text(d.addr, 300), notes = text(d.notes, 300);
-    const order = priceOrder(d.items);
+    const order = priceOrder(d.items, livePrices());
     if (!/^MP-[A-Z0-9]{4,12}$/.test(id) || !gov || !addr || !order) return reply({ status: 'error' });
 
     const sh = sheet('الطلبات', ['رقم الطلب', 'التاريخ', 'الحالة', 'الاسم', 'الموبايل', 'المحافظة', 'العنوان', 'المنتجات', 'الإجمالي (محسوب في السيرفر)', 'ملاحظات']);
