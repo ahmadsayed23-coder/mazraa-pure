@@ -66,11 +66,15 @@ function parseEasyOrders(list) {
 }
 
 // الموقع بيسأل هنا عن الأسعار الحالية عشان يعرضها
+// لو EasyOrders مش متاح بيرجع prices فاضية، والتطبيق بيفضل بأسعاره وخصوماته زي ما هي
 function doGet() {
-  const live = livePrices() || {};
-  const prices = {};
-  for (const id in PRICES) prices[id] = live[id] || [PRICES[id][1], PRICES[id][1]];
-  return reply({ status: 'success', prices });
+  return reply({ status: 'success', prices: livePrices() || {} });
+}
+
+// شغّلها مرة من المحرر (اختارها فوق واضغط تشغيل) عشان جوجل يطلب إذن الاتصال بـ EasyOrders
+function testEasyOrders() {
+  CacheService.getScriptCache().remove('eo-prices');
+  console.log(JSON.stringify(livePrices()));
 }
 
 const reply = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
