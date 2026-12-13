@@ -769,6 +769,7 @@ async function submitOrder(){
   if(btn){btn.disabled=false;btn.textContent='✅ تأكيد وإرسال الطلب';}
   if(!sent) return;
   saveOrder(order);
+  linkPushToPhone(phone);
   cart=[];saveCart();updateCartBadge();renderCart();closeCheckoutModal();
   document.getElementById('oName').value='';document.getElementById('oPhone').value='';
   document.getElementById('oGov').value='';document.getElementById('oAddress').value='';document.getElementById('oNotes').value='';
@@ -878,6 +879,11 @@ function updateNotifBadge(){
   const b=document.getElementById('notifBadge');
   if(b){b.classList.toggle('show',!seen);b.textContent=getNotifs().length;}
 }
+// بيربط اشتراك الإشعارات برقم العميل، عشان لوحة التحكم تقدر تبعتله حالة طلبه
+function linkPushToPhone(phone){
+  if(phone&&window.OneSignalDeferred)window.OneSignalDeferred.push(async OS=>{try{await OS.login(phone);}catch{}});
+}
+linkPushToPhone((getOrders()[0]||{}).phone);
 async function pushAppNotification(title,body){
   const list=getNotifs();
   list.unshift({id:'n'+Date.now(),title,body,date:new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})});

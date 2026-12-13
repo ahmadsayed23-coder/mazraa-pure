@@ -193,7 +193,7 @@ async function setStatus(id,sel){
   try{
     const res=await call({action:'status',id,value:sel.value});
     if(res.status!=='success')throw 0;
-    o.status=sel.value;toast('✅ اتغيرت الحالة: '+sel.value);render();
+    o.status=sel.value;toast('✅ اتغيرت الحالة: '+sel.value+(res.pushed?' — واتبعت للعميل إشعار 🔔':''));render();
   }catch(e){sel.value=old;sel.disabled=false;toast('⚠️ ما اتغيرتش، حاول تاني');}
 }
 
