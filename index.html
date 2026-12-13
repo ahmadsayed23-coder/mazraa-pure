@@ -758,7 +758,7 @@ async function submitOrder(){
   const btn=document.querySelector('#checkoutBody .btn-primary');
   if(btn){btn.disabled=true;btn.textContent='⏳ جاري إرسال الطلب...';}
   const subtotal=cart.reduce((s,i)=>s+i.price*i.qty,0);
-  const orderId='MP-'+(1000+Math.floor(Math.random()*9000));
+  const orderId='MP-'+Date.now().toString(36).toUpperCase(); // فريد لكل طلب، مش 9000 احتمال بس
   const itemsText=cart.map(i=>`${i.name} × ${i.qty} (${i.price*i.qty} ج.م)`).join(' | ');
   const order={
     type:'order',id:orderId,name,phone,gov,addr,notes,
