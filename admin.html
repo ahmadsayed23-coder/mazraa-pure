@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="theme-color" content="#307340" />
+<title>لوحة التحكم — المزرعة بيور</title>
+<link rel="icon" type="image/png" href="./icon-192.png" />
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet" />
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{--primary:#307340;--primary-dark:#1e5a2c;--gold:#C8963E;--red:#D32F2F;--bg:#F4F6F5;--gray:#6b6b6b;--border:#e0e0e0}
+  body{font-family:'Cairo',sans-serif;background:var(--bg);color:#1A1A1A;min-height:100vh}
+  header{background:linear-gradient(135deg,var(--primary-dark),var(--primary));color:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:5}
+  header h1{font-size:17px;font-weight:900}
+  header small{display:block;font-size:11px;opacity:.8;font-weight:400}
+  button,select,input{font-family:inherit;font-size:14px}
+  .hbtn{background:rgba(255,255,255,.18);color:#fff;border:none;border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer}
+  main{max-width:900px;margin:0 auto;padding:14px}
+  .login{max-width:340px;margin:60px auto;background:#fff;border-radius:16px;padding:24px;box-shadow:0 2px 10px rgba(0,0,0,.08);text-align:center}
+  .login img{width:72px;height:72px;border-radius:50%;border:2px solid var(--gold);margin-bottom:10px}
+  .login input{width:100%;padding:12px;border:1.5px solid var(--border);border-radius:10px;margin:14px 0 10px;text-align:center}
+  .btn{width:100%;background:var(--primary);color:#fff;border:none;border-radius:10px;padding:12px;font-weight:900;cursor:pointer}
+  .btn:disabled{opacity:.6}
+  .err{color:var(--red);font-size:13px;min-height:20px;margin-top:8px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+  .kpi{background:#fff;border-radius:14px;padding:14px;box-shadow:0 1px 6px rgba(0,0,0,.06)}
+  .kpi .v{font-size:22px;font-weight:900;color:var(--primary)}
+  .kpi .l{font-size:12px;color:var(--gray);font-weight:700}
+  .kpi.alert .v{color:var(--red)}
+  .tabs{display:flex;gap:8px;margin-bottom:12px}
+  .tab{flex:1;background:#fff;border:1.5px solid var(--border);border-radius:10px;padding:10px;font-weight:900;cursor:pointer;color:var(--gray)}
+  .tab.on{border-color:var(--primary);color:var(--primary);background:rgba(48,115,64,.07)}
+  .filters{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+  .filters input{flex:1;min-width:160px;padding:10px;border:1.5px solid var(--border);border-radius:10px}
+  .filters select{padding:10px;border:1.5px solid var(--border);border-radius:10px;background:#fff}
+  .card{background:#fff;border-radius:14px;padding:14px;margin-bottom:10px;box-shadow:0 1px 6px rgba(0,0,0,.06);border-right:4px solid var(--border)}
+  .card.s0{border-right-color:var(--red)} .card.s1{border-right-color:var(--gold)} .card.s2{border-right-color:#1976D2}
+  .card.s3{border-right-color:var(--primary)} .card.s4{border-right-color:#9e9e9e;opacity:.7}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+  .oid{font-weight:900;color:var(--primary)}
+  .date{font-size:12px;color:var(--gray)}
+  .row{font-size:13px;margin:3px 0;line-height:1.7}
+  .items{white-space:pre-line;background:var(--bg);border-radius:10px;padding:8px 10px;font-size:13px;margin:8px 0}
+  .bottom{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .total{font-weight:900;font-size:16px}
+  .actions{display:flex;gap:6px}
+  .actions a{text-decoration:none;color:#fff;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700}
+  .call{background:var(--primary)} .wa{background:#25D366}
+  .status{padding:6px 8px;border-radius:8px;border:1.5px solid var(--border);background:#fff;font-weight:700}
+  .top-products{background:#fff;border-radius:14px;padding:14px;margin-bottom:14px;box-shadow:0 1px 6px rgba(0,0,0,.06)}
+  .top-products h3{font-size:14px;margin-bottom:8px}
+  .bar{display:flex;align-items:center;gap:8px;font-size:12px;margin:5px 0}
+  .bar span:first-child{flex:0 0 45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bar i{display:block;height:10px;border-radius:5px;background:var(--primary)}
+  .empty{text-align:center;color:var(--gray);padding:30px}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1A1A1A;color:#fff;padding:10px 18px;border-radius:10px;font-size:13px;display:none;z-index:10}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>🧈 لوحة التحكم<small>زبدة المزرعة بيور</small></h1>
+  <div id="hActions" hidden>
+    <button class="hbtn" onclick="load()" aria-label="تحديث">🔄 تحديث</button>
+    <button class="hbtn" onclick="logout()">خروج</button>
+  </div>
+</header>
+
+<main>
+  <form class="login" id="login" onsubmit="event.preventDefault();login()">
+    <img src="./icon-192.png" alt="" />
+    <div style="font-weight:900">ادخل كلمة السر</div>
+    <input type="password" id="pass" autocomplete="current-password" aria-label="كلمة السر" required />
+    <button class="btn" id="loginBtn">دخول</button>
+    <div class="err" id="loginErr" role="alert"></div>
+  </form>
+
+  <section id="dash" hidden>
+    <div class="kpis" id="kpis"></div>
+    <div class="tabs" role="tablist">
+      <button class="tab on" id="tabOrders" onclick="showTab('orders')">📦 الطلبات</button>
+      <button class="tab" id="tabMessages" onclick="showTab('messages')">✉️ الرسائل</button>
+    </div>
+    <div id="ordersView">
+      <div class="top-products" id="topProducts"></div>
+      <div class="filters">
+        <input id="q" placeholder="🔍 بحث بالاسم أو الموبايل أو رقم الطلب" oninput="renderOrders()" />
+        <select id="fStatus" onchange="renderOrders()" aria-label="الحالة"></select>
+      </div>
+      <div id="orders"></div>
+    </div>
+    <div id="messagesView" hidden></div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+// نفس رابط السكريبت اللي في index.html
+const API='https://script.google.com/macros/s/AKfycbzu-4UnG3WA6qXQwhWOx-o0DIlEgYjkpevLpq0OiqoyIkjrrtSsYHaUKQ5x7RoH4KlpAg/exec';
+let data={orders:[],messages:[],statuses:[]};
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>Math.round(n).toLocaleString('ar-EG')+' ج.م';
+const fmtDate=d=>{const t=new Date(d);return isNaN(t)?d:t.toLocaleString('ar-EG',{timeZone:'Africa/Cairo',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});};
+const cairoDay=d=>new Date(d).toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2500);}
+
+async function call(body){
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({admin:sessionStorage.getItem('mp_admin')||'',...body})});
+  return r.json();
+}
+const ERR={auth:'كلمة السر غلط',locked:'محاولات كتير غلط، استنى 10 دقايق',nopass:'لازم تحط ADMIN_PASSWORD في إعدادات السكريبت الأول'};
+
+async function login(){
+  sessionStorage.setItem('mp_admin',$('pass').value);
+  $('loginBtn').disabled=true;$('loginErr').textContent='';
+  const ok=await load();
+  $('loginBtn').disabled=false;
+  if(!ok){sessionStorage.removeItem('mp_admin');}
+}
+function logout(){sessionStorage.removeItem('mp_admin');$('dash').hidden=true;$('hActions').hidden=true;$('login').hidden=false;$('pass').value='';}
+
+async function load(){
+  try{
+    const res=await call({action:'load'});
+    if(res.status!=='success'){$('loginErr').textContent=ERR[res.status]||'حصل خطأ، حاول تاني';if(!$('dash').hidden)logout();return false;}
+    data=res;
+    $('login').hidden=true;$('dash').hidden=false;$('hActions').hidden=false;
+    $('fStatus').innerHTML='<option value="">كل الحالات</option>'+data.statuses.map(s=>`<option>${esc(s)}</option>`).join('');
+    render();return true;
+  }catch(e){$('loginErr').textContent='مفيش اتصال بالسيرفر';toast('⚠️ مفيش اتصال بالسيرفر');return false;}
+}
+
+function render(){renderKpis();renderTop();renderOrders();renderMessages();}
+
+function renderKpis(){
+  const live=data.orders.filter(o=>o.status!==data.statuses[4]);
+  const today=cairoDay(Date.now()), weekAgo=Date.now()-7*864e5, month=today.slice(0,7);
+  const sum=a=>a.reduce((s,o)=>s+o.total,0);
+  const tOrders=live.filter(o=>cairoDay(o.date)===today);
+  const week=live.filter(o=>new Date(o.date)>=weekAgo);
+  const mOrders=live.filter(o=>cairoDay(o.date).startsWith(month));
+  const fresh=data.orders.filter(o=>o.status===data.statuses[0]).length;
+  $('kpis').innerHTML=[
+    [fresh,'طلبات جديدة محتاجة تأكيد',fresh>0],
+    [tOrders.length+' طلب','طلبات النهارده'],
+    [money(sum(tOrders)),'مبيعات النهارده'],
+    [money(sum(week)),'مبيعات آخر 7 أيام'],
+    [money(sum(mOrders)),'مبيعات الشهر ده'],
+    [mOrders.length?money(sum(mOrders)/mOrders.length):'—','متوسط الطلب (الشهر)'],
+  ].map(([v,l,a])=>`<div class="kpi ${a?'alert':''}"><div class="v">${esc(v)}</div><div class="l">${esc(l)}</div></div>`).join('');
+}
+
+// المنتجات مكتوبة في الشيت كده: "الاسم × الكمية (السعر ج.م)" — سطر لكل منتج
+function renderTop(){
+  const count={};
+  for(const o of data.orders){if(o.status===data.statuses[4])continue;
+    for(const line of o.items.split('\n')){const m=line.match(/^(.*?)\s×\s(\d+)/);if(m)count[m[1]]=(count[m[1]]||0)+Number(m[2]);}}
+  const top=Object.entries(count).sort((a,b)=>b[1]-a[1]).slice(0,5), max=top.length?top[0][1]:1;
+  $('topProducts').innerHTML='<h3>🏆 الأكثر طلبًا</h3>'+(top.length?top.map(([n,q])=>`<div class="bar"><span title="${esc(n)}">${esc(n)}</span><i style="width:${Math.max(4,q/max*50)}%"></i><b>${q}</b></div>`).join(''):'<div class="empty">لسه مفيش طلبات</div>');
+}
+
+function renderOrders(){
+  const q=$('q').value.trim(), f=$('fStatus').value;
+  const list=data.orders.filter(o=>(!f||o.status===f)&&(!q||[o.id,o.name,o.phone].some(v=>v.includes(q))));
+  $('orders').innerHTML=list.length?list.map(o=>{
+    const si=data.statuses.indexOf(o.status), wa='20'+o.phone.replace(/^0/,'');
+    return `<div class="card s${si}">
+      <div class="top"><span class="oid">#${esc(o.id)}</span><span class="date">${esc(fmtDate(o.date))}</span></div>
+      <div class="row">👤 <b>${esc(o.name)}</b> — ${esc(o.phone)}</div>
+      <div class="row">📍 ${esc(o.gov)} — ${esc(o.addr)}</div>
+      <div class="items">${esc(o.items)}</div>
+      ${o.notes?`<div class="row">📝 ${esc(o.notes)}</div>`:''}
+      <div class="bottom">
+        <span class="total">${money(o.total)}</span>
+        <div class="actions">
+          <a class="call" href="tel:${esc(o.phone)}">📞 اتصال</a>
+          <a class="wa" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">واتساب</a>
+          <select class="status" aria-label="حالة الطلب ${esc(o.id)}" onchange="setStatus('${esc(o.id)}',this)">
+            ${data.statuses.map(s=>`<option ${s===o.status?'selected':''}>${esc(s)}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+    </div>`;}).join(''):'<div class="empty">مفيش طلبات</div>';
+}
+
+async function setStatus(id,sel){
+  const o=data.orders.find(x=>x.id===id), old=o.status;
+  sel.disabled=true;
+  try{
+    const res=await call({action:'status',id,value:sel.value});
+    if(res.status!=='success')throw 0;
+    o.status=sel.value;toast('✅ اتغيرت الحالة: '+sel.value);render();
+  }catch(e){sel.value=old;sel.disabled=false;toast('⚠️ ما اتغيرتش، حاول تاني');}
+}
+
+function renderMessages(){
+  $('messagesView').innerHTML=data.messages.length?data.messages.map(m=>`<div class="card">
+    <div class="top"><b>${esc(m.name)}</b><span class="date">${esc(fmtDate(m.date))}</span></div>
+    <div class="row" style="white-space:pre-line">${esc(m.message)}</div>
+    <div class="bottom"><span class="row">${esc(m.phone)}</span><div class="actions">
+      <a class="call" href="tel:${esc(m.phone)}">📞 اتصال</a>
+      <a class="wa" href="https://wa.me/20${esc(m.phone.replace(/^0/,''))}" target="_blank" rel="noopener">واتساب</a></div></div>
+  </div>`).join(''):'<div class="empty">مفيش رسايل</div>';
+}
+
+function showTab(t){
+  $('ordersView').hidden=t!=='orders';$('messagesView').hidden=t!=='messages';
+  $('tabOrders').classList.toggle('on',t==='orders');$('tabMessages').classList.toggle('on',t==='messages');
+}
+
+if(sessionStorage.getItem('mp_admin'))load();
+</script>
+</body>
+</html>

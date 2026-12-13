@@ -20,7 +20,7 @@
       await OneSignal.init({
         appId: "b2321055-d050-48e8-9223-88096f9c16c9",
         serviceWorkerParam: { scope: "/" },
-        serviceWorkerPath: "OneSignalSDKWorker.js"
+        serviceWorkerPath: "sw.js"
       });
     });
   </script>
@@ -758,7 +758,7 @@ async function submitOrder(){
   const btn=document.querySelector('#checkoutBody .btn-primary');
   if(btn){btn.disabled=true;btn.textContent='⏳ جاري إرسال الطلب...';}
   const subtotal=cart.reduce((s,i)=>s+i.price*i.qty,0);
-  const orderId='MP-'+(1000+Math.floor(Math.random()*9000));
+  const orderId='MP-'+Date.now().toString(36).toUpperCase(); // فريد لكل طلب، مش 9000 احتمال بس
   const itemsText=cart.map(i=>`${i.name} × ${i.qty} (${i.price*i.qty} ج.م)`).join(' | ');
   const order={
     type:'order',id:orderId,name,phone,gov,addr,notes,
@@ -888,7 +888,7 @@ async function pushAppNotification(title,body){
     try{
       const reg=await navigator.serviceWorker?.ready;
       if(reg && reg.showNotification){
-        await reg.showNotification(title,{body,icon:'./icon-192.png',badge:'./icon-192.png',dir:'rtl',lang:'ar'});
+        await reg.showNotification(title,{body,icon:'./icon-192.png',badge:'./icon-192.png',dir:'rtl',lang:'ar',data:{local:true}});
       }else{
         new Notification(title,{body,icon:'./icon-192.png'});
       }
@@ -951,6 +951,13 @@ document.querySelectorAll('.modal-backdrop').forEach(m=>{
 
 // ============== INIT ==============
 renderHome();renderProducts();updateCartBadge();updateOrdersBadge();updateNotifBadge();
+// الأسعار الحالية من EasyOrders عن طريق السكريبت، ولو فشل بتفضل الأسعار اللي فوق
+fetch(GOOGLE_SHEET_URL).then(r=>r.json()).then(({prices})=>{
+  if(!prices)return;
+  for(const p of products)if(prices[p.id]){[p.price,p.oldPrice]=prices[p.id];}
+  for(const i of cart)if(prices[i.id]){[i.price,i.oldPrice]=prices[i.id];}
+  saveCart();renderHome();renderProducts();renderCart();updateCartBadge();
+}).catch(()=>{});
 </script>
 </body>
 </html>
