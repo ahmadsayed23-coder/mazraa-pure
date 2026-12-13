@@ -66,11 +66,15 @@ function parseEasyOrders(list) {
 }
 
 // الموقع بيسأل هنا عن الأسعار الحالية عشان يعرضها
+// لو EasyOrders مش متاح بيرجع prices فاضية، والتطبيق بيفضل بأسعاره وخصوماته زي ما هي
 function doGet() {
-  const live = livePrices() || {};
-  const prices = {};
-  for (const id in PRICES) prices[id] = live[id] || [PRICES[id][1], PRICES[id][1]];
-  return reply({ status: 'success', prices });
+  return reply({ status: 'success', prices: livePrices() || {} });
+}
+
+// شغّلها مرة من المحرر (اختارها فوق واضغط تشغيل) عشان جوجل يطلب إذن الاتصال بـ EasyOrders
+function testEasyOrders() {
+  CacheService.getScriptCache().remove('eo-prices');
+  console.log(JSON.stringify(livePrices()));
 }
 
 const reply = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
@@ -179,8 +183,41 @@ function admin(d) {
       const i = n > 0 ? sh.getRange(2, 1, n, 1).getValues().findIndex(r => String(r[0]) === String(d.id)) : -1;
       if (i < 0) return reply({ status: 'notfound' });
       sh.getRange(i + 2, STATUS_COL).setValue(d.value);
-      return reply({ status: 'success' });
+      const row = sh.getRange(i + 2, 1, 1, 4).getValues()[0];
+      return reply({ status: 'success', pushed: notifyCustomer(row[3], String(row[0]), d.value) });
     } finally { lock.releaseLock(); }
   }
   return reply({ status: 'error' });
+}
+
+// ============== إشعار العميل بحالة طلبه (OneSignal) ==============
+// المفتاح: Script Properties ← ONESIGNAL_KEY (من OneSignal: Settings ← Keys & IDs ← REST API Key)
+// التطبيق بيربط موبايل العميل برقمه (OneSignal.login) أول ما يطلب
+const ONESIGNAL_APP = 'b2321055-d050-48e8-9223-88096f9c16c9';
+const STATUS_MSG = {
+  'اتأكد': ['✅ تم تأكيد طلبك', 'طلبك {id} اتأكد وبيتجهز للشحن.'],
+  'اتشحن': ['🚚 طلبك في الطريق', 'طلبك {id} اتشحن وهيوصلك قريب.'],
+  'اتسلم': ['🎉 طلبك وصل', 'طلبك {id} اتسلم. بالهنا والشفا، ومستنيين رأيك!'],
+  'اتلغى': ['طلبك اتلغى', 'طلبك {id} اتلغى. لو عندك أي استفسار كلمنا.'],
+};
+
+function phoneId(v) { const t = String(v).replace(/\D/g, ''); return t.length === 10 ? '0' + t : t; }
+
+// يرجع true لو الإشعار اتبعت. أي فشل هنا ما يوقفش تغيير الحالة
+function notifyCustomer(phone, orderId, status) {
+  const key = PropertiesService.getScriptProperties().getProperty('ONESIGNAL_KEY'), msg = STATUS_MSG[status];
+  if (!key || !msg) return false;
+  try {
+    const body = msg[1].replace('{id}', orderId);
+    const res = UrlFetchApp.fetch('https://api.onesignal.com/notifications', {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      headers: { Authorization: 'Key ' + key },
+      payload: JSON.stringify({ app_id: ONESIGNAL_APP, target_channel: 'push',
+        include_aliases: { external_id: [phoneId(phone)] },
+        headings: { en: msg[0], ar: msg[0] }, contents: { en: body, ar: body },
+        url: 'https://app.elmazra-pure.com/' }),
+    });
+    const out = JSON.parse(res.getContentText() || '{}');
+    return res.getResponseCode() === 200 && !!out.id && !(out.errors && out.errors.length);
+  } catch (err) { console.error(err); return false; }
 }
