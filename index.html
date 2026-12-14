@@ -830,7 +830,13 @@ function showToast(msg){const t=document.getElementById('toast');t.textContent=m
 
 // ============== PWA INSTALL & SERVICE WORKER ==============
 if('serviceWorker' in navigator){
-  window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{});});
+  window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').then(reg=>{
+    // كل ما العميل يرجع للتطبيق يشيك على تحديث جديد
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{});});
+  }).catch(()=>{});});
+  // لما نسخة جديدة تشتغل، الصفحة تتحدث لوحدها (مش أول مرة يتسطب فيها)
+  let hadSW=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadSW)location.reload();hadSW=true;});
 }
 let deferredPrompt=null;
 const isIOS=(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))&&!window.MSStream;

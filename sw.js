@@ -1,7 +1,8 @@
 // OneSignal يشتغل من نفس الـ service worker، لأن المتصفح بيسمح بواحد بس لنفس المسار
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
 
-const CACHE_NAME = 'mazraa-pure-v5';
+// غيّر الرقم ده مع كل تحديث عشان التطبيق على الموبايلات يتحدث لوحده
+const CACHE_NAME = 'mazraa-pure-v6';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
