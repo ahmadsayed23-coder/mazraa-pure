@@ -2,7 +2,7 @@
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
 
 // غيّر الرقم ده مع كل تحديث عشان التطبيق على الموبايلات يتحدث لوحده
-const CACHE_NAME = 'mazraa-pure-v6';
+const CACHE_NAME = 'mazraa-pure-v7';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
