@@ -73,6 +73,7 @@ function doGet() {
 
 // شغّلها مرة من المحرر (اختارها فوق واضغط تشغيل) عشان جوجل يطلب إذن الاتصال بـ EasyOrders
 function testEasyOrders() {
+  ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL); // لو في إذن ناقص جوجل يطلبه هنا
   CacheService.getScriptCache().remove('eo-prices');
   console.log(JSON.stringify(livePrices()));
 }
