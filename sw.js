@@ -1,7 +1,7 @@
 // OneSignal يشتغل من نفس الـ service worker، لأن المتصفح بيسمح بواحد بس لنفس المسار
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
 
-const CACHE_NAME = 'mazraa-pure-v4';
+const CACHE_NAME = 'mazraa-pure-v5';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -22,8 +22,10 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  // صفحات الموقع نفسه تتجاب جديدة دايمًا من غير كاش المتصفح (10 دقايق)، عشان أي تحديث يظهر على طول
+  const own = new URL(e.request.url).origin === location.origin;
   e.respondWith(
-    fetch(e.request).catch(() => caches.match(e.request))
+    fetch(e.request, own ? { cache: 'no-cache' } : undefined).catch(() => caches.match(e.request))
   );
 });
 
