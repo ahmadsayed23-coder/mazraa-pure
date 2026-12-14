@@ -543,7 +543,6 @@ const FB_URL='https://www.facebook.com/mazrahpure';
 const SITE='https://www.elmazra-pure.com';
 // ضع هنا رابط Google Apps Script Web App بعد النشر:
 const GOOGLE_SHEET_URL='https://script.google.com/macros/s/AKfycbzu-4UnG3WA6qXQwhWOx-o0DIlEgYjkpevLpq0OiqoyIkjrrtSsYHaUKQ5x7RoH4KlpAg/exec';
-const APP_SECRET='MP_2026_SECURE_KEY_9841';
 let lastSubmitTime=0;
 function isValidEgyptPhone(p){return /^01[0125][0-9]{8}$/.test(String(p||'').trim());}
 
@@ -771,7 +770,7 @@ async function sendToGoogleSheet(payload){
       method:'POST',
       credentials:'omit',
       headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body:JSON.stringify({...payload, secret:APP_SECRET})
+      body:JSON.stringify(payload)
     });
     if(response.ok){
       const {status}=await response.json();

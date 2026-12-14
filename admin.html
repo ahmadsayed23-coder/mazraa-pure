@@ -97,6 +97,8 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script>
+// محدش يقدر يحط لوحة التحكم جوه موقع تاني ويخدعك تضغط فيها
+if(top!==self)top.location=self.location;
 // نفس رابط السكريبت اللي في index.html
 const API='https://script.google.com/macros/s/AKfycbzu-4UnG3WA6qXQwhWOx-o0DIlEgYjkpevLpq0OiqoyIkjrrtSsYHaUKQ5x7RoH4KlpAg/exec';
 let data={orders:[],messages:[],statuses:[]};
@@ -179,7 +181,7 @@ function renderOrders(){
         <div class="actions">
           <a class="call" href="tel:${esc(o.phone)}">📞 اتصال</a>
           <a class="wa" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">واتساب</a>
-          <select class="status" aria-label="حالة الطلب ${esc(o.id)}" onchange="setStatus('${esc(o.id)}',this)">
+          <select class="status" aria-label="حالة الطلب ${esc(o.id)}" data-id="${esc(o.id)}" onchange="setStatus(this.dataset.id,this)">
             ${data.statuses.map(s=>`<option ${s===o.status?'selected':''}>${esc(s)}</option>`).join('')}
           </select>
         </div>

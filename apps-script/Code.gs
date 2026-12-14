@@ -112,6 +112,7 @@ function priceOrder(items, live) {
 function doPost(e) {
   let d;
   try { d = JSON.parse(e.postData.contents); } catch (err) { return reply({ status: 'error' }); }
+  if (!d || typeof d !== 'object') return reply({ status: 'error' });
   if ('admin' in d) return admin(d);
   const name = text(d.name, 80), phone = text(d.phone, 11);
   if (!name || !/^01[0125]\d{8}$/.test(phone)) return reply({ status: 'error' });
