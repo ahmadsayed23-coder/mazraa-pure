@@ -101,9 +101,10 @@ function priceOrder(items, live) {
   if (!Array.isArray(items) || !items.length || items.length > 30) return null;
   const out = [];
   for (const i of items) {
-    const p = PRICES[String(i && i.id)], qty = Number(i && i.qty);
-    if (!p || !Number.isInteger(qty) || qty < 1 || qty > 50) return null;
-    const price = live && live[i.id] ? live[i.id][0] : p[1];
+    const id = String(i && i.id), qty = Number(i && i.qty);
+    // hasOwnProperty: عشان id زي "__proto__" ما يعديش كمنتج
+    if (!Object.prototype.hasOwnProperty.call(PRICES, id) || !Number.isInteger(qty) || qty < 1 || qty > 50) return null;
+    const p = PRICES[id], price = live && Object.prototype.hasOwnProperty.call(live, id) ? live[id][0] : p[1];
     out.push({ name: p[0], qty, line: price * qty });
   }
   const subtotal = out.reduce((s, i) => s + i.line, 0);
