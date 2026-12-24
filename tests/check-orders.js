@@ -13,6 +13,8 @@ assert.strictEqual(o.total, 2 * 200 + 50);
 assert.strictEqual(priceOrder([{ id: '999', qty: 1 }]), null);
 assert.strictEqual(priceOrder([{ id: '1', qty: -3 }]), null);
 assert.strictEqual(priceOrder([]), null);
+assert.strictEqual(priceOrder([{ id: '__proto__', qty: 1 }]), null); // منتج وهمي من الـ prototype
+assert.strictEqual(priceOrder([{ id: 'constructor', qty: 1 }], {}), null);
 const id = 'MP-' + Date.now().toString(36).toUpperCase();
 assert.ok(/^MP-[A-Z0-9]{4,12}$/.test(id), id);
 console.log('OK');
