@@ -5,6 +5,7 @@
 // - الأسعار والإجمالي بتتحسب هنا من PRICES، وأي سعر جاي من المتصفح بيتجاهل
 // - رقم موبايل مصري صحيح وبيانات بطول محدود
 // - حد أقصى 3 طلبات لنفس الرقم كل 10 دقايق، و30 طلب للموقع كله في الدقيقة
+// - لو TURNSTILE_SECRET متحط في Script Properties: كل طلب لازم يعدي فحص Cloudflare Turnstile (مش روبوت)
 // - الخلايا بتبدأ بـ ' عشان محدش يكتب معادلة (=...) تشتغل جوه الشيت
 
 // الأسعار بتتسحب من EasyOrders كل 10 دقايق (livePrices). الأسعار دي احتياطي لو EasyOrders وقع،
@@ -21,7 +22,7 @@ const PRICES = {
 const SHIPPING = 50;
 
 // نفس ترتيب أعمدة صفحة "الطلبات" في شيت "طلبات المزرعة بيور"
-const ORDER_HEAD = ['رقم الطلب', 'التاريخ والوقت', 'الاسم', 'رقم الموبايل', 'المحافظة', 'العنوان بالتفصيل', 'المنتجات', 'المجموع الفرعي', 'الشحن', 'الإجمالي', 'ملاحظات', 'الحالة'];
+const ORDER_HEAD = ['رقم الطلب', 'التاريخ والوقت', 'الاسم', 'رقم الموبايل', 'المحافظة', 'العنوان بالتفصيل', 'المنتجات', 'المجموع الفرعي', 'الشحن', 'الإجمالي', 'ملاحظات', 'الحالة', 'رمز الإشعارات'];
 const STATUS_COL = 12;
 const STATUSES = ['طلب جديد', 'اتأكد', 'اتشحن', 'اتسلم', 'اتلغى'];
 
@@ -82,6 +83,18 @@ const reply = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeTyp
 const text = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
 const cell = v => "'" + v;
 
+// Cloudflare Turnstile: من غير TURNSTILE_SECRET الفحص مقفول والطلبات بتعدي زي الأول
+function isHuman(token) {
+  const secret = PropertiesService.getScriptProperties().getProperty('TURNSTILE_SECRET');
+  if (!secret) return true;
+  if (!token) return false;
+  try {
+    const res = UrlFetchApp.fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',
+      { method: 'post', payload: { secret, response: text(token, 2048) }, muteHttpExceptions: true });
+    return JSON.parse(res.getContentText() || '{}').success === true;
+  } catch (err) { console.error(err); return false; }
+}
+
 function tooMany(key, limit, seconds) {
   const cache = CacheService.getScriptCache(), n = Number(cache.get(key) || 0);
   if (n >= limit) return true;
@@ -118,6 +131,7 @@ function doPost(e) {
   if ('admin' in d) return admin(d);
   const name = text(d.name, 80), phone = text(d.phone, 11);
   if (!name || !/^01[0125]\d{8}$/.test(phone)) return reply({ status: 'error' });
+  if (!isHuman(d.human)) return reply({ status: 'bot' }); // قبل العدّاد، عشان الروبوت ما يستهلكش حد الموقع
   if (tooMany('all-' + Math.floor(Date.now() / 60000), 30, 120) || tooMany('p-' + phone, 3, 600)) return reply({ status: 'rate_limited' });
 
   const lock = LockService.getScriptLock();
@@ -132,6 +146,7 @@ function doPost(e) {
     if (d.type !== 'order') return reply({ status: 'error' });
 
     const id = text(d.id, 20), gov = text(d.gov, 40), addr = text(d.addr, 300), notes = text(d.notes, 300);
+    const push = /^[a-f0-9]{32}$/.test(d.push) ? d.push : ''; // رمز عشوائي من جهاز العميل لإشعارات طلبه
     const order = priceOrder(d.items, livePrices());
     if (!/^MP-[A-Z0-9]{4,12}$/.test(id) || !gov || !addr || !order) return reply({ status: 'error' });
 
@@ -139,7 +154,7 @@ function doPost(e) {
     const n = sh.getLastRow() - 1, tag = '#' + id;
     if (n > 0 && sh.getRange(2, 1, n, 1).getValues().some(r => r[0] === tag)) return reply({ status: 'success' }); // نفس الطلب اتبعت مرتين
     const list = order.items.map(i => `${i.name} × ${i.qty} (${i.line} ج.م)`).join('\n');
-    sh.appendRow([cell(tag), new Date(), cell(name), cell(phone), cell(gov), cell(addr), cell(list), order.subtotal, SHIPPING, order.total, cell(notes || '-'), STATUSES[0]]);
+    sh.appendRow([cell(tag), new Date(), cell(name), cell(phone), cell(gov), cell(addr), cell(list), order.subtotal, SHIPPING, order.total, cell(notes || '-'), STATUSES[0], push]);
     return reply({ status: 'success', total: order.total });
   } catch (err) {
     console.error(err);
@@ -152,12 +167,22 @@ function doPost(e) {
 // ============== لوحة التحكم (admin.html) ==============
 // كلمة السر: Project Settings ← Script Properties ← ADMIN_PASSWORD (8 حروف على الأقل)
 
+// الجهاز اللي دخل قبل كده بكلمة السر الصح بياخد رمز (ADMIN_DEVICES، آخر 5 أجهزة)،
+// والقفل ما بيأثرش عليه، عشان حد غريب ما يقدرش يقفل اللوحة عليك بكلمات سر غلط
 function admin(d) {
-  const cache = CacheService.getScriptCache(), bad = Number(cache.get('admin-bad') || 0);
-  if (bad >= 10) return reply({ status: 'locked' }); // 10 محاولات غلط ← قفل 10 دقايق
-  const pass = PropertiesService.getScriptProperties().getProperty('ADMIN_PASSWORD');
+  const props = PropertiesService.getScriptProperties();
+  const pass = props.getProperty('ADMIN_PASSWORD');
   if (!pass || pass.length < 8) return reply({ status: 'nopass' });
+  const devices = (props.getProperty('ADMIN_DEVICES') || '').split(',').filter(Boolean);
+  const trusted = typeof d.device === 'string' && /^[a-f0-9]{64}$/.test(d.device) && devices.indexOf(d.device) >= 0;
+  const cache = CacheService.getScriptCache(), bad = Number(cache.get('admin-bad') || 0);
+  if (bad >= 10 && !trusted) return reply({ status: 'locked' }); // 10 محاولات غلط ← قفل 10 دقايق للأجهزة الجديدة
   if (d.admin !== pass) { cache.put('admin-bad', String(bad + 1), 600); return reply({ status: 'auth' }); }
+  let device;
+  if (!trusted && d.action === 'load') { // جهاز جديد دخل صح ← ياخد رمز
+    device = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+    props.setProperty('ADMIN_DEVICES', devices.concat(device).slice(-5).join(','));
+  }
 
   const book = SpreadsheetApp.getActiveSpreadsheet();
   const rows = (name, cols, max) => {
@@ -175,7 +200,7 @@ function admin(d) {
     const orders = rows('الطلبات', 12, 500).map(r => ({ id: String(r[0]), date: iso(r[1]), name: String(r[2]), phone: tel(r[3]),
       gov: String(r[4]), addr: String(r[5]), items: String(r[6]), total: num(r[9]), notes: String(r[10]).replace(/^-$/, ''), status: String(r[11]) }));
     const messages = rows('الرسائل', 4, 200).map(r => ({ date: iso(r[0]), name: String(r[1]), phone: String(r[2]), message: String(r[3]) }));
-    return reply({ status: 'success', orders, messages, statuses: STATUSES });
+    return reply({ status: 'success', orders, messages, statuses: STATUSES, device });
   }
   if (d.action === 'status') {
     if (STATUSES.indexOf(d.value) < 0) return reply({ status: 'error' });
@@ -186,8 +211,8 @@ function admin(d) {
       const i = n > 0 ? sh.getRange(2, 1, n, 1).getValues().findIndex(r => String(r[0]) === String(d.id)) : -1;
       if (i < 0) return reply({ status: 'notfound' });
       sh.getRange(i + 2, STATUS_COL).setValue(d.value);
-      const row = sh.getRange(i + 2, 1, 1, 4).getValues()[0];
-      return reply({ status: 'success', pushed: notifyCustomer(row[3], String(row[0]), d.value) });
+      const row = sh.getRange(i + 2, 1, 1, 13).getValues()[0];
+      return reply({ status: 'success', pushed: notifyCustomer(String(row[12]), String(row[0]), d.value) });
     } finally { lock.releaseLock(); }
   }
   return reply({ status: 'error' });
@@ -195,7 +220,8 @@ function admin(d) {
 
 // ============== إشعار العميل بحالة طلبه (OneSignal) ==============
 // المفتاح: Script Properties ← ONESIGNAL_KEY (من OneSignal: Settings ← Keys & IDs ← REST API Key)
-// التطبيق بيربط موبايل العميل برقمه (OneSignal.login) أول ما يطلب
+// التطبيق بيربط موبايل العميل برمز عشوائي (OneSignal.login) بيتبعت مع الطلب ويتحفظ في عمود "رمز الإشعارات".
+// مش برقم الموبايل، عشان اللي يعرف رقم حد ما يقدرش يستلم إشعارات طلباته
 const ONESIGNAL_APP = 'b2321055-d050-48e8-9223-88096f9c16c9';
 const STATUS_MSG = {
   'اتأكد': ['✅ تم تأكيد طلبك', 'طلبك {id} اتأكد وبيتجهز للشحن.'],
@@ -204,19 +230,17 @@ const STATUS_MSG = {
   'اتلغى': ['طلبك اتلغى', 'طلبك {id} اتلغى. لو عندك أي استفسار كلمنا.'],
 };
 
-function phoneId(v) { const t = String(v).replace(/\D/g, ''); return t.length === 10 ? '0' + t : t; }
-
-// يرجع true لو الإشعار اتبعت. أي فشل هنا ما يوقفش تغيير الحالة
-function notifyCustomer(phone, orderId, status) {
+// يرجع true لو الإشعار اتبعت. أي فشل هنا ما يوقفش تغيير الحالة. الطلبات القديمة من غير رمز ما بيوصلهاش إشعار
+function notifyCustomer(push, orderId, status) {
   const key = PropertiesService.getScriptProperties().getProperty('ONESIGNAL_KEY'), msg = STATUS_MSG[status];
-  if (!key || !msg) return false;
+  if (!key || !msg || !/^[a-f0-9]{32}$/.test(push)) return false;
   try {
     const body = msg[1].replace('{id}', orderId);
     const res = UrlFetchApp.fetch('https://api.onesignal.com/notifications', {
       method: 'post', contentType: 'application/json', muteHttpExceptions: true,
       headers: { Authorization: 'Key ' + key },
       payload: JSON.stringify({ app_id: ONESIGNAL_APP, target_channel: 'push',
-        include_aliases: { external_id: [phoneId(phone)] },
+        include_aliases: { external_id: [push] },
         headings: { en: msg[0], ar: msg[0] }, contents: { en: body, ar: body },
         url: 'https://app.elmazra-pure.com/' }),
     });

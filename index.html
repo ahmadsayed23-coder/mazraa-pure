@@ -14,6 +14,7 @@
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=El+Messiri:wght@600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
   <script>
     window.OneSignalDeferred = window.OneSignalDeferred || [];
     OneSignalDeferred.push(async function(OneSignal) {
@@ -544,6 +545,24 @@ const SITE='https://www.elmazra-pure.com';
 // ضع هنا رابط Google Apps Script Web App بعد النشر:
 const GOOGLE_SHEET_URL='https://script.google.com/macros/s/AKfycbzu-4UnG3WA6qXQwhWOx-o0DIlEgYjkpevLpq0OiqoyIkjrrtSsYHaUKQ5x7RoH4KlpAg/exec';
 let lastSubmitTime=0;
+// Cloudflare Turnstile ضد الطلبات المضروبة. فاضي = مقفول (لازم يتحط مع TURNSTILE_SECRET في السكريبت)
+const TURNSTILE_SITEKEY='';
+let tsWidget;
+function humanToken(){
+  if(!TURNSTILE_SITEKEY||!window.turnstile)return Promise.resolve('');
+  return new Promise(done=>{
+    if(tsWidget!==undefined)turnstile.remove(tsWidget);
+    tsWidget=turnstile.render('#tsBox',{sitekey:TURNSTILE_SITEKEY,execution:'execute',appearance:'interaction-only',language:'ar',
+      callback:done,'error-callback':()=>done(''),'timeout-callback':()=>done('')});
+    turnstile.execute(tsWidget);
+  });
+}
+// رمز عشوائي للجهاز بدل رقم الموبايل في الإشعارات، عشان محدش يستلم إشعارات طلب حد تاني
+function pushId(){
+  let t=localStorage.getItem('mazraa_push');
+  if(!/^[a-f0-9]{32}$/.test(t||'')){t=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('mazraa_push',t);}
+  return t;
+}
 function isValidEgyptPhone(p){return /^01[0125][0-9]{8}$/.test(String(p||'').trim());}
 
 const categories=[
@@ -766,6 +785,7 @@ function closeCheckoutModal(){document.getElementById('checkoutModal').classList
 
 async function sendToGoogleSheet(payload){
   try{
+    payload={...payload,human:await humanToken()};
     const response=await fetch(GOOGLE_SHEET_URL,{
       method:'POST',
       credentials:'omit',
@@ -775,6 +795,7 @@ async function sendToGoogleSheet(payload){
     if(response.ok){
       const {status}=await response.json();
       if(status==='success') return true;
+      if(status==='bot'){showToast('⚠️ لم نتمكن من التحقق. حاول مرة أخرى.');return false;}
       if(status==='rate_limited'){
         showToast('⏳ تم الإرسال عدة مرات من نفس الرقم. حاول بعد دقائق.');
         return false;
@@ -802,7 +823,7 @@ async function submitOrder(){
   const orderId='MP-'+Date.now().toString(36).toUpperCase(); // فريد لكل طلب، مش 9000 احتمال بس
   const itemsText=cart.map(i=>`${i.name} × ${i.qty} (${i.price*i.qty} ج.م)`).join(' | ');
   const order={
-    type:'order',id:orderId,name,phone,gov,addr,notes,
+    type:'order',id:orderId,name,phone,gov,addr,notes,push:pushId(),
     items:[...cart],itemsText,subtotal,shipping:50,total:subtotal+50,
     date:new Date().toLocaleDateString('ar-EG'),status:'تم استلام الطلب'
   };
@@ -810,7 +831,7 @@ async function submitOrder(){
   if(btn){btn.disabled=false;btn.textContent='✅ تأكيد وإرسال الطلب';}
   if(!sent) return;
   saveOrder(order);
-  linkPushToPhone(phone);
+  linkPush();
   cart=[];saveCart();updateCartBadge();renderCart();closeCheckoutModal();
   document.getElementById('oName').value='';document.getElementById('oPhone').value='';
   document.getElementById('oGov').value='';document.getElementById('oAddress').value='';document.getElementById('oNotes').value='';
@@ -926,11 +947,11 @@ function updateNotifBadge(){
   const b=document.getElementById('notifBadge');
   if(b){b.classList.toggle('show',!seen);b.textContent=getNotifs().length;}
 }
-// بيربط اشتراك الإشعارات برقم العميل، عشان لوحة التحكم تقدر تبعتله حالة طلبه
-function linkPushToPhone(phone){
-  if(phone&&window.OneSignalDeferred)window.OneSignalDeferred.push(async OS=>{try{await OS.login(phone);}catch{}});
+// بيربط اشتراك الإشعارات برمز الجهاز اللي اتبعت مع الطلب، عشان لوحة التحكم تقدر تبعتله حالة طلبه
+function linkPush(){
+  if(window.OneSignalDeferred)window.OneSignalDeferred.push(async OS=>{try{await OS.login(pushId());}catch{}});
 }
-linkPushToPhone((getOrders()[0]||{}).phone);
+if(getOrders().length)linkPush();
 async function pushAppNotification(title,body){
   const list=getNotifs();
   list.unshift({id:'n'+Date.now(),title,body,date:new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})});
@@ -1012,5 +1033,6 @@ fetch(GOOGLE_SHEET_URL).then(r=>r.json()).then(({prices})=>{
   saveCart();renderHome();renderProducts();renderCart();updateCartBadge();
 }).catch(()=>{});
 </script>
+<div id="tsBox" style="position:fixed;bottom:90px;left:50%;transform:translateX(-50%);z-index:9999"></div>
 </body>
 </html>
