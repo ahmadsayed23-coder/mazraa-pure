@@ -111,10 +111,10 @@ const cairoDay=d=>new Date(d).toLocaleDateString('en-CA',{timeZone:'Africa/Cairo
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2500);}
 
 async function call(body){
-  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({admin:sessionStorage.getItem('mp_admin')||'',...body})});
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({admin:sessionStorage.getItem('mp_admin')||'',device:localStorage.getItem('mp_device')||'',...body})});
   return r.json();
 }
-const ERR={auth:'كلمة السر غلط',locked:'محاولات كتير غلط، استنى 10 دقايق',nopass:'لازم تحط ADMIN_PASSWORD في إعدادات السكريبت الأول'};
+const ERR={auth:'كلمة السر غلط',locked:'محاولات كتير غلط على الجهاز ده، استنى 10 دقايق أو ادخل من جهاز دخلت منه قبل كده',nopass:'لازم تحط ADMIN_PASSWORD في إعدادات السكريبت الأول'};
 
 async function login(){
   sessionStorage.setItem('mp_admin',$('pass').value);
@@ -130,6 +130,7 @@ async function load(){
     const res=await call({action:'load'});
     if(res.status!=='success'){$('loginErr').textContent=ERR[res.status]||'حصل خطأ، حاول تاني';if(!$('dash').hidden)logout();return false;}
     data=res;
+    if(res.device)localStorage.setItem('mp_device',res.device); // الجهاز ده بقى موثوق، القفل ما يأثرش عليه
     $('login').hidden=true;$('dash').hidden=false;$('hActions').hidden=false;
     $('fStatus').innerHTML='<option value="">كل الحالات</option>'+data.statuses.map(s=>`<option>${esc(s)}</option>`).join('');
     render();return true;
