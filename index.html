@@ -747,12 +747,21 @@ function renderDetail(p){
         <div style="display:flex;flex-direction:column;gap:10px">
           <button class="btn btn-primary" onclick="addToCartDetail('${p.id}')">🛒 أضف للسلة</button>
           <button class="btn btn-outline" onclick="orderNowDirect('${p.id}')">⚡ اطلب الآن مباشرة</button>
+          <button class="btn btn-outline" onclick="shareProduct('${p.id}')">🔗 شارك المنتج أو انسخ الرابط</button>
         </div>
       </div>
     </div>`;
 }
 function changeQty(d){qty=Math.max(1,qty+d);document.getElementById('qtyNum').textContent=qty;document.getElementById('detailTotal').textContent=(currentDetail.price*qty)+' ج.م';}
 function addToCartDetail(pid){const p=products.find(x=>x.id===pid);for(let i=0;i<qty;i++)addToCartObj(p);showToast('✅ تمت الإضافة للسلة');}
+// رابط المنتج: app.elmazra-pure.com/#p=ID بيفتح المنتج على طول
+function productLink(pid){return location.origin+location.pathname.replace(/index\.html$/,'')+'#p='+encodeURIComponent(pid);}
+async function shareProduct(pid){
+  const p=products.find(x=>x.id===pid);if(!p)return;const url=productLink(pid);
+  if(navigator.share){try{await navigator.share({title:p.name,text:p.name+' — '+p.price+' ج.م من زبدة المزرعة بيور',url});return;}catch(e){if(e.name==='AbortError')return;}}
+  try{await navigator.clipboard.writeText(url);showToast('✅ اتنسخ الرابط، ابعته لأي حد');}
+  catch{prompt('انسخ الرابط ده:',url);}
+}
 function orderNowDirect(pid){addToCartDetail(pid);showPage('cart');openCheckoutModal();}
 
 // ============== REVIEWS ==============
@@ -1067,6 +1076,14 @@ document.querySelectorAll('.modal-backdrop').forEach(m=>{
 
 // ============== INIT ==============
 renderHome();renderProducts();updateCartBadge();updateOrdersBadge();updateNotifBadge();
+// فتح صفحة أو منتج من الرابط: #p=6 أو #products أو #contact
+function openFromHash(){
+  const h=decodeURIComponent(location.hash.slice(1));if(!h)return;
+  if(h.startsWith('p=')){const p=products.find(x=>x.id===h.slice(2));if(p)showPage('detail',p);}
+  else if(['home','products','reviews','contact','cart'].includes(h))showPage(h);
+  history.replaceState(null,'',location.pathname+location.search); // عشان نفس الرابط يشتغل تاني لو اتضغط
+}
+openFromHash();window.addEventListener('hashchange',openFromHash);
 // الأسعار الحالية من EasyOrders عن طريق السكريبت، ولو فشل بتفضل الأسعار اللي فوق
 fetch(GOOGLE_SHEET_URL).then(r=>r.json()).then(({prices})=>{
   if(!prices)return;
