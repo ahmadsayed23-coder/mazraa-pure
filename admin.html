@@ -63,6 +63,7 @@
 <header>
   <h1>🧈 لوحة التحكم<small>زبدة المزرعة بيور</small></h1>
   <div id="hActions" hidden>
+    <button class="hbtn" onclick="exportOrders()" title="تنزيل الطلبات اللي ظاهرة (بالبحث والفلتر) كملف يفتح في Excel">⬇️ Excel</button>
     <button class="hbtn" onclick="load()" aria-label="تحديث">🔄 تحديث</button>
     <button class="hbtn" onclick="logout()">خروج</button>
   </div>
@@ -166,9 +167,23 @@ function renderTop(){
   $('topProducts').innerHTML='<h3>🏆 الأكثر طلبًا</h3>'+(top.length?top.map(([n,q])=>`<div class="bar"><span title="${esc(n)}">${esc(n)}</span><i style="width:${Math.max(4,q/max*50)}%"></i><b>${q}</b></div>`).join(''):'<div class="empty">لسه مفيش طلبات</div>');
 }
 
-function renderOrders(){
+function filteredOrders(){
   const q=$('q').value.trim(), f=$('fStatus').value;
-  const list=data.orders.filter(o=>(!f||o.status===f)&&(!q||[o.id,o.name,o.phone].some(v=>v.includes(q))));
+  return data.orders.filter(o=>(!f||o.status===f)&&(!q||[o.id,o.name,o.phone].some(v=>v.includes(q))));
+}
+// ملف CSV بـ BOM عشان Excel يقرا العربي صح. الخلايا اللي تبدأ بـ = + - @ بتتحط قبلها ' عشان ما تتنفذش كمعادلة
+function toCsv(rows){return '\ufeff'+rows.map(r=>r.map(v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';}).join(',')).join('\r\n');}
+function exportOrders(){
+  const list=filteredOrders();if(!list.length)return toast('مفيش طلبات تتنزل');
+  const csv=toCsv([['رقم الطلب','التاريخ','الاسم','الموبايل','المحافظة','العنوان','المنتجات','الإجمالي','ملاحظات','الحالة'],
+    ...list.map(o=>[o.id,new Date(o.date).toLocaleString('sv-SE',{timeZone:'Africa/Cairo'}).slice(0,16),o.name,'\t'+o.phone,o.gov,o.addr,o.items.replace(/\n/g,' | '),o.total,o.notes,o.status])]);
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download='mazraa-orders-'+cairoDay(Date.now())+'.csv';document.body.append(a);a.click();a.remove();
+  toast('⬇️ نزّلنا '+list.length+' طلب');
+}
+
+function renderOrders(){
+  const list=filteredOrders();
   $('orders').innerHTML=list.length?list.map(o=>{
     const si=data.statuses.indexOf(o.status), wa='20'+o.phone.replace(/^0/,'');
     return `<div class="card s${si}">
