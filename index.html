@@ -565,6 +565,7 @@
       <button class="modal-close" onclick="document.getElementById('notificationsModal').classList.remove('open')">✕</button>
     </div>
     <button id="enableNotifBtn" class="btn btn-primary" onclick="requestNotifPermission()" style="margin-bottom:14px">🔔 تفعيل إشعارات الهاتف</button>
+    <button id="toggleNotifBtn" class="btn btn-outline" onclick="togglePush()" style="display:none;margin-bottom:14px"></button>
     <div id="notifList"></div>
   </div>
 </div>
@@ -1037,7 +1038,7 @@ async function pushAppNotification(title,body){
   saveNotifs(list.slice(0,15));
   localStorage.setItem('mazraa_notifs_seen','0');
   updateNotifBadge();
-  if('Notification' in window && Notification.permission==='granted'){
+  if('Notification' in window && Notification.permission==='granted' && !pushOff()){
     try{
       const reg=await navigator.serviceWorker?.ready;
       if(reg && reg.showNotification){
@@ -1073,6 +1074,7 @@ async function requestNotifPermission(){
   const btn=document.getElementById('enableNotifBtn');
   if(granted){
     if(btn) btn.style.display='none';
+    if(pushOff())togglePush();
     showToast('✅ تم تفعيل الإشعارات بنجاح!');
     pushAppNotification('🌿 أهلاً بك في زبدة المزرعة بيور','ستصلك إشعارات العروض الحصرية وحالة طلباتك على هاتفك.');
     openNotificationsModal();
@@ -1080,7 +1082,23 @@ async function requestNotifPermission(){
     showToast('⚠️ يرجى السماح بالإشعارات من إعدادات المتصفح');
   }
 }
+// إيقاف/تشغيل الإشعارات من التطبيق نفسه (من غير إعدادات المتصفح)
+function pushOff(){return localStorage.getItem('mazraa_push_off')==='1';}
+function renderPushToggle(){
+  const b=document.getElementById('toggleNotifBtn');if(!b)return;
+  const granted='Notification' in window&&Notification.permission==='granted';
+  b.style.display=granted?'flex':'none';
+  b.textContent=pushOff()?'🔔 تشغيل الإشعارات تاني':'🔕 إيقاف الإشعارات';
+}
+function togglePush(){
+  const off=!pushOff();
+  try{localStorage.setItem('mazraa_push_off',off?'1':'0');}catch{}
+  if(window.OneSignalDeferred)window.OneSignalDeferred.push(async OS=>{try{off?await OS.User.PushSubscription.optOut():await OS.User.PushSubscription.optIn();}catch{}});
+  renderPushToggle();
+  showToast(off?'🔕 وقفنا الإشعارات، تقدر ترجعها من هنا':'🔔 الإشعارات اشتغلت تاني');
+}
 function openNotificationsModal(){
+  renderPushToggle();
   localStorage.setItem('mazraa_notifs_seen','1');
   updateNotifBadge();
   const btn=document.getElementById('enableNotifBtn');
