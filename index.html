@@ -1132,6 +1132,12 @@ function openFromHash(){
 const openedFromLink=!!location.hash;
 openFromHash();window.addEventListener('hashchange',openFromHash);
 
+// ============== وضع الصيانة ==============
+// عشان تقفل التطبيق وقت تحديث كبير: غيّر "maintenance" لـ true في status.json على GitHub. ولما تخلص رجّعها false
+fetch('./status.json',{cache:'no-store'}).then(r=>r.json()).then(st=>{
+  if(st&&st.maintenance===true)location.replace('./maintenance.html');
+}).catch(()=>{});
+
 // ============== أول استخدام ==============
 const INTRO=[
   ['👋','أهلاً بيك في المزرعة بيور','زبدة وسمنة بلدي طبيعية 100% من المزرعة لحد بابك.'],
