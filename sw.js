@@ -2,7 +2,7 @@
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
 
 // غيّر الرقم ده مع كل تحديث عشان التطبيق على الموبايلات يتحدث لوحده
-const CACHE_NAME = 'mazraa-pure-v11';
+const CACHE_NAME = 'mazraa-pure-v12';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './i18n.js'];
 
 self.addEventListener('install', (e) => {
@@ -26,7 +26,9 @@ self.addEventListener('fetch', (e) => {
   // صفحات الموقع نفسه تتجاب جديدة دايمًا من غير كاش المتصفح (10 دقايق)، عشان أي تحديث يظهر على طول
   const own = new URL(e.request.url).origin === location.origin;
   e.respondWith(
-    fetch(e.request, own ? { cache: 'no-cache' } : undefined).catch(() => caches.match(e.request))
+    fetch(e.request, own ? { cache: 'no-cache' } : undefined)
+      // من غير نت: صفحات التطبيق (/products ...) بتفتح التطبيق المحفوظ
+      .catch(() => caches.match(e.request).then((r) => r || (e.request.mode === 'navigate' ? caches.match('./index.html') : undefined)))
   );
 });
 

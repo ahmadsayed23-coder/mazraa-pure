@@ -21,6 +21,11 @@
   </style>
 </head>
 <body>
+  <script>
+    // صفحات التطبيق (/products، /p/6 ...) مش ملفات حقيقية، فلو حد فتحها أو عمل تحديث نرجّعه للتطبيق على نفس الصفحة
+    (function(){var m=location.pathname.match(/^\/(products|reviews|contact|cart|p\/([^\/]+))\/?$/);
+      if(m)location.replace('/#'+(m[2]?'p='+m[2]:m[1]));})();
+  </script>
   <div class="box">
     <img src="/icon-192.png" alt="المزرعة بيور" />
     <div class="code">404</div>

@@ -2,6 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
+  <!-- الروابط النسبية (./faq.html، ./i18n.js) تفضل من فولدر التطبيق حتى لما الرابط يتغير لـ /p/6 -->
+  <script>document.write('<base href="'+location.pathname.replace(/[^/]*$/,'')+'">');</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0A1F15" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -665,6 +667,9 @@ function goSlide(i){
 setInterval(()=>{goSlide((heroIndex+1)%heroSlides.length)},4000);
 
 // ============== NAV ==============
+// مكان التطبيق على السيرفر (/ على الموقع، أو فولدر في المعاينة)
+const APP_BASE=location.pathname.replace(/(index\.html|p\/[^/]*|products|reviews|contact|cart)$/,'');
+let navMode='push'; // push عادي، replace من رابط فيه #، none لما الرجوع/التقدم بيغير الصفحة
 function showPage(page,product){
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
@@ -675,6 +680,22 @@ function showPage(page,product){
   else{document.getElementById('page-'+page).classList.add('active');const n=document.getElementById('nav-'+page);if(n)n.classList.add('active');if(page==='cart')renderCart();if(page==='products')renderProducts();if(page==='reviews')renderAllReviews();}
   currentPage=page;
   const ap=document.querySelector('.page.active');if(ap)ap.scrollTop=0;
+  // كل صفحة ليها رابط (/products، /p/6 ...) عشان الإحصاءات تعرف العميل فين، وزرار الرجوع في الموبايل يشتغل
+  const path=APP_BASE+(page==='detail'&&product?'p/'+encodeURIComponent(product.id):page==='home'?'':page);
+  if(navMode!=='none'&&location.pathname+location.hash!==path)history[navMode==='replace'?'replaceState':'pushState'](null,'',path);
+}
+// /products أو /p/6 → الصفحة دي. لو مش معروف → null
+function pageFromPath(){
+  const rest=decodeURIComponent(location.pathname.slice(APP_BASE.length)).replace(/^index\.html$/,'');
+  if(rest.startsWith('p/'))return {page:'detail',id:rest.slice(2)};
+  if(['','products','reviews','contact','cart'].includes(rest))return {page:rest||'home'};
+  return null;
+}
+function openFromPath(){
+  const r=pageFromPath();if(!r)return;
+  navMode='none';
+  try{if(r.page==='detail'){const p=products.find(x=>x.id===r.id);showPage(p?'detail':'home',p);}else showPage(r.page);}
+  finally{navMode='push';}
 }
 
 // ============== HOME ==============
@@ -778,7 +799,7 @@ function renderDetail(p){
 function changeQty(d){qty=Math.max(1,qty+d);document.getElementById('qtyNum').textContent=qty;document.getElementById('detailTotal').textContent=(currentDetail.price*qty)+' ج.م';}
 function addToCartDetail(pid){const p=products.find(x=>x.id===pid);for(let i=0;i<qty;i++)addToCartObj(p);showToast('✅ تمت الإضافة للسلة');}
 // رابط المنتج: app.elmazra-pure.com/#p=ID بيفتح المنتج على طول
-function productLink(pid){return location.origin+location.pathname.replace(/index\.html$/,'')+'#p='+encodeURIComponent(pid);}
+function productLink(pid){return location.origin+APP_BASE+'#p='+encodeURIComponent(pid);}
 async function shareProduct(pid){
   const p=products.find(x=>x.id===pid);if(!p)return;const url=productLink(pid);
   if(navigator.share){try{await navigator.share({title:p.name,text:p.name+' — '+p.price+' ج.م من زبدة المزرعة بيور',url});return;}catch(e){if(e.name==='AbortError')return;}}
@@ -1126,12 +1147,16 @@ renderHome();renderProducts();updateCartBadge();updateOrdersBadge();updateNotifB
 // فتح صفحة أو منتج من الرابط: #p=6 أو #products أو #contact
 function openFromHash(){
   const h=decodeURIComponent(location.hash.slice(1));if(!h)return;
-  if(h.startsWith('p=')){const p=products.find(x=>x.id===h.slice(2));if(p)showPage('detail',p);}
-  else if(['home','products','reviews','contact','cart'].includes(h))showPage(h);
-  history.replaceState(null,'',location.pathname+location.search); // عشان نفس الرابط يشتغل تاني لو اتضغط
+  navMode='replace'; // الرابط بيتحول لـ /p/6 من غير ما يزود خطوة في زرار الرجوع
+  try{
+    if(h.startsWith('p=')){const p=products.find(x=>x.id===h.slice(2));if(p)showPage('detail',p);}
+    else if(['home','products','reviews','contact','cart'].includes(h))showPage(h);
+  }finally{navMode='push';}
+  if(location.hash)history.replaceState(null,'',location.pathname+location.search); // عشان نفس الرابط يشتغل تاني لو اتضغط
 }
-const openedFromLink=!!location.hash;
-openFromHash();window.addEventListener('hashchange',openFromHash);
+const openedFromLink=!!location.hash||!!(pageFromPath()&&pageFromPath().page!=='home');
+openFromPath();openFromHash();window.addEventListener('hashchange',openFromHash);
+window.addEventListener('popstate',openFromPath);
 
 // ============== وضع الصيانة ==============
 // عشان تقفل التطبيق وقت تحديث كبير: غيّر "maintenance" لـ true في status.json على GitHub. ولما تخلص رجّعها false
