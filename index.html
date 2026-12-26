@@ -388,7 +388,15 @@
         <div class="p-section">
           <div class="search-bar" style="margin-bottom:12px"><span style="font-size:16px;color:var(--gray)">🔍</span><input type="text" id="searchInput" placeholder="ابحث عن منتج..." oninput="filterProducts()" /></div>
           <div class="cat-chips" id="catChips" style="margin-bottom:12px"></div>
-          <div style="font-size:12px;color:var(--gray);margin-bottom:10px" id="resultCount"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <div style="font-size:12px;color:var(--gray)" id="resultCount"></div>
+            <select id="sortSelect" onchange="renderProducts()" aria-label="ترتيب المنتجات" style="background:var(--card);color:var(--black);border:1px solid var(--border);border-radius:20px;padding:5px 10px;font-family:'Cairo',sans-serif;font-size:12px">
+              <option value="">الترتيب: الافتراضي</option>
+              <option value="low">السعر: الأقل أولاً</option>
+              <option value="high">السعر: الأعلى أولاً</option>
+              <option value="discount">الخصم: الأكبر أولاً</option>
+            </select>
+          </div>
           <div class="products-grid" id="productsGrid"></div>
         </div>
       </div>
@@ -681,6 +689,8 @@ function renderProducts(){
   // كل كلمة لازم تكون موجودة، و«ال» في أول الكلمة مش شرط (السمنة = سمنة)
   const words=normAr(document.getElementById('searchInput')?.value||'').split(' ').filter(Boolean).map(w=>w.length>3?w.replace(/^ال/,''):w);
   const f=products.filter(p=>{const mc=selectedCat==='all'||p.cat===selectedCat;const t=normAr(p.name+' '+p.desc);return mc&&words.every(w=>t.includes(w));});
+  const sort=document.getElementById('sortSelect')?.value;
+  if(sort)f.sort((a,b)=>sort==='low'?a.price-b.price:sort==='high'?b.price-a.price:(b.discount||0)-(a.discount||0));
   document.getElementById('resultCount').textContent=f.length+' منتج';
   document.getElementById('productsGrid').innerHTML=f.length?f.map(p=>`
     <div class="product-card" onclick="showPage('detail',products.find(x=>x.id==='${p.id}'))">
