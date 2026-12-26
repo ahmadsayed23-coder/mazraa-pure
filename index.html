@@ -673,11 +673,14 @@ function renderCatChips(){
 }
 function setCat(id){selectedCat=id;renderCatChips();renderProducts();}
 function filterProducts(){renderProducts();}
+// البحث يتجاهل الهمزات والتاء المربوطة والألف المقصورة والتشكيل والتطويل
+function normAr(t){return String(t).toLowerCase().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/\s+/g,' ').trim();}
 
 function renderProducts(){
   renderCatChips();
-  const q=(document.getElementById('searchInput')?.value||'').trim().toLowerCase();
-  const f=products.filter(p=>{const mc=selectedCat==='all'||p.cat===selectedCat;const mq=!q||(p.name+' '+p.desc).toLowerCase().includes(q);return mc&&mq;});
+  // كل كلمة لازم تكون موجودة، و«ال» في أول الكلمة مش شرط (السمنة = سمنة)
+  const words=normAr(document.getElementById('searchInput')?.value||'').split(' ').filter(Boolean).map(w=>w.length>3?w.replace(/^ال/,''):w);
+  const f=products.filter(p=>{const mc=selectedCat==='all'||p.cat===selectedCat;const t=normAr(p.name+' '+p.desc);return mc&&words.every(w=>t.includes(w));});
   document.getElementById('resultCount').textContent=f.length+' منتج';
   document.getElementById('productsGrid').innerHTML=f.length?f.map(p=>`
     <div class="product-card" onclick="showPage('detail',products.find(x=>x.id==='${p.id}'))">
