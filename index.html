@@ -218,6 +218,8 @@
     /* TOAST */
     .toast{position:fixed;bottom:calc(80px + var(--safe-bottom) + 16px);left:50%;transform:translateX(-50%) translateY(20px);background:var(--primary-dark);color:#fff;padding:12px 24px;border-radius:30px;font-size:13px;font-weight:700;opacity:0;transition:all .3s;pointer-events:none;white-space:nowrap;z-index:999}
     .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+    .toast.actionable.show{pointer-events:auto}
+    .toast-undo{margin-inline-start:12px;background:var(--primary);color:var(--on-primary);border:none;border-radius:20px;padding:5px 12px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:900;cursor:pointer}
 
     .page-hero{background:linear-gradient(135deg,var(--primary-dark),var(--primary));padding:20px 16px}
     .page-hero-title{color:#fff;font-size:20px;font-weight:900}
@@ -780,8 +782,10 @@ function renderCart(){
     document.getElementById('cartSummary').style.display='block';
   }
 }
-function cartQty(id,d){const item=cart.find(i=>i.id===id);if(!item)return;item.qty+=d;if(item.qty<=0)cart=cart.filter(i=>i.id!==id);saveCart();updateCartBadge();renderCart();}
-function removeFromCart(id){cart=cart.filter(i=>i.id!==id);saveCart();updateCartBadge();renderCart();showToast('🗑️ تم الحذف');}
+function cartSnapshot(){return cart.map(i=>({...i}));}
+function restoreCart(prev){cart=prev;saveCart();updateCartBadge();renderCart();}
+function cartQty(id,d){const item=cart.find(i=>i.id===id);if(!item)return;const prev=cartSnapshot();item.qty+=d;if(item.qty<=0){cart=cart.filter(i=>i.id!==id);showToast('🗑️ اتشال من السلة',()=>restoreCart(prev));}saveCart();updateCartBadge();renderCart();}
+function removeFromCart(id){const prev=cartSnapshot();cart=cart.filter(i=>i.id!==id);saveCart();updateCartBadge();renderCart();showToast('🗑️ تم الحذف',()=>restoreCart(prev));}
 
 function getOrders(){try{return JSON.parse(localStorage.getItem('mazraa_orders')||'[]')}catch{return[]}}
 function saveOrder(order){const o=getOrders();o.unshift(order);localStorage.setItem('mazraa_orders',JSON.stringify(o));updateOrdersBadge();}
@@ -870,12 +874,17 @@ function openOrdersModal(newOrderId=null){
   document.getElementById('ordersModal').classList.add('open');
 }
 function clearLocalUserData(){
+  const keys=['mazraa_orders','mazraa_cart','mazraa_notifs'],saved=keys.map(k=>localStorage.getItem(k));
   localStorage.removeItem('mazraa_orders');
   localStorage.removeItem('mazraa_cart');
   localStorage.removeItem('mazraa_notifs');
   cart=[];updateCartBadge();updateOrdersBadge();renderCart();
   closeOrdersModal();
-  showToast('🗑️ تم مسح جميع بياناتك من هذا الجهاز');
+  showToast('🗑️ اتمسحت بياناتك من الجهاز',()=>{
+    keys.forEach((k,i)=>{if(saved[i]!==null)localStorage.setItem(k,saved[i]);});
+    try{cart=JSON.parse(localStorage.getItem('mazraa_cart')||'[]');}catch{cart=[];}
+    updateCartBadge();updateOrdersBadge();updateNotifBadge();renderCart();
+  });
 }
 function closeOrdersModal(){document.getElementById('ordersModal').classList.remove('open');}
 
@@ -900,7 +909,15 @@ async function sendContactMessage(){
 function openFacebook(){window.open(FB_URL,'_blank');}
 
 // ============== TOAST ==============
-function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);}
+let toastTimer;
+// undo: دالة اختيارية، لو موجودة يظهر زر «تراجع» لمدة 5 ثواني
+function showToast(msg,undo){
+  const t=document.getElementById('toast');t.textContent=msg;
+  if(undo){const b=document.createElement('button');b.className='toast-undo';b.textContent='↩️ تراجع';
+    b.onclick=()=>{clearTimeout(toastTimer);t.classList.remove('show','actionable');undo();showToast('↩️ رجّعناها زي ما كانت');};t.append(b);}
+  t.classList.toggle('actionable',!!undo);t.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show','actionable'),undo?5000:2800);
+}
 
 // ============== PWA INSTALL & SERVICE WORKER ==============
 if('serviceWorker' in navigator){
