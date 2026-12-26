@@ -569,6 +569,16 @@
   </div>
 </div>
 
+<!-- ترحيب وشرح أول استخدام (مرة واحدة بس) -->
+<div class="modal-backdrop" id="introModal">
+  <div class="modal-sheet" style="text-align:center">
+    <div id="introStep" style="padding:10px 4px 4px;min-height:190px"></div>
+    <div id="introDots" style="display:flex;justify-content:center;gap:6px;margin:10px 0 14px"></div>
+    <button class="btn btn-primary" id="introNext" onclick="introGo(1)"></button>
+    <button onclick="closeIntro()" style="background:none;border:none;color:var(--gray);font-family:'Cairo',sans-serif;font-size:12px;margin-top:8px;cursor:pointer;padding:6px">تخطي</button>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -1101,7 +1111,26 @@ function openFromHash(){
   else if(['home','products','reviews','contact','cart'].includes(h))showPage(h);
   history.replaceState(null,'',location.pathname+location.search); // عشان نفس الرابط يشتغل تاني لو اتضغط
 }
+const openedFromLink=!!location.hash;
 openFromHash();window.addEventListener('hashchange',openFromHash);
+
+// ============== أول استخدام ==============
+const INTRO=[
+  ['👋','أهلاً بيك في المزرعة بيور','زبدة وسمنة بلدي طبيعية 100% من المزرعة لحد بابك.'],
+  ['🛒','اطلب في 3 خطوات','اختار المنتج ← حطه في السلة ← اكتب اسمك وعنوانك. والدفع عند الاستلام، والشحن 50 ج.م.'],
+  ['🔔','تابع طلبك وعروضك','فعّل الإشعارات من زر الجرس فوق عشان يوصلك تأكيد الطلب والعروض الجديدة. وتقدر تثبّت التطبيق على موبايلك.'],
+];
+let introI=0;
+function renderIntro(){
+  const [icon,title,body]=INTRO[introI];
+  document.getElementById('introStep').innerHTML=`<div style="font-size:58px">${icon}</div><div class="modal-title" style="margin:10px 0 8px;font-size:20px;color:var(--primary-light)">${title}</div><div style="font-size:14px;color:var(--black);line-height:1.9">${body}</div>`;
+  document.getElementById('introDots').innerHTML=INTRO.map((_,i)=>`<span style="width:${i===introI?20:7}px;height:7px;border-radius:4px;background:${i===introI?'var(--primary)':'var(--border)'}"></span>`).join('');
+  document.getElementById('introNext').textContent=introI<INTRO.length-1?'التالي ←':'يلا نبدأ 🧈';
+}
+function introGo(d){introI+=d;if(introI>=INTRO.length)return closeIntro();renderIntro();}
+function closeIntro(){document.getElementById('introModal').classList.remove('open');try{localStorage.setItem('mazraa_intro','1');}catch{}}
+// اللي داخل من رابط منتج مش هيشوف الشرح عشان ما يقطعش عليه
+if(!localStorage.getItem('mazraa_intro')&&!openedFromLink){renderIntro();setTimeout(()=>document.getElementById('introModal').classList.add('open'),800);}
 // الأسعار الحالية من EasyOrders عن طريق السكريبت، ولو فشل بتفضل الأسعار اللي فوق
 fetch(GOOGLE_SHEET_URL).then(r=>r.json()).then(({prices})=>{
   if(!prices)return;
