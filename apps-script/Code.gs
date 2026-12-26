@@ -25,6 +25,7 @@ const SHIPPING = 50;
 const ORDER_HEAD = ['رقم الطلب', 'التاريخ والوقت', 'الاسم', 'رقم الموبايل', 'المحافظة', 'العنوان بالتفصيل', 'المنتجات', 'المجموع الفرعي', 'الشحن', 'الإجمالي', 'ملاحظات', 'الحالة', 'رمز الإشعارات'];
 const STATUS_COL = 12;
 const STATUSES = ['طلب جديد', 'اتأكد', 'اتشحن', 'اتسلم', 'اتلغى'];
+const LOG_HEAD = ['التاريخ', 'رقم الطلب', 'من', 'إلى', 'مين', 'الجهاز'];
 
 // رقم المنتج في الموقع ← رقمه في EasyOrders. لو ضفت منتج جديد ضيفه هنا وفي PRICES
 const EO_IDS = {
@@ -200,7 +201,8 @@ function admin(d) {
     const orders = rows('الطلبات', 12, 500).map(r => ({ id: String(r[0]), date: iso(r[1]), name: String(r[2]), phone: tel(r[3]),
       gov: String(r[4]), addr: String(r[5]), items: String(r[6]), total: num(r[9]), notes: String(r[10]).replace(/^-$/, ''), status: String(r[11]) }));
     const messages = rows('الرسائل', 4, 200).map(r => ({ date: iso(r[0]), name: String(r[1]), phone: String(r[2]), message: String(r[3]) }));
-    return reply({ status: 'success', orders, messages, statuses: STATUSES, device });
+    const log = rows('السجل', 6, 300).map(r => ({ date: iso(r[0]), id: String(r[1]), from: String(r[2]), to: String(r[3]), who: String(r[4]), device: String(r[5]) }));
+    return reply({ status: 'success', orders, messages, log, statuses: STATUSES, device });
   }
   if (d.action === 'status') {
     if (STATUSES.indexOf(d.value) < 0) return reply({ status: 'error' });
@@ -210,8 +212,12 @@ function admin(d) {
       const sh = book.getSheetByName('الطلبات'), n = sh ? sh.getLastRow() - 1 : 0;
       const i = n > 0 ? sh.getRange(2, 1, n, 1).getValues().findIndex(r => String(r[0]) === String(d.id)) : -1;
       if (i < 0) return reply({ status: 'notfound' });
+      const old = String(sh.getRange(i + 2, STATUS_COL).getValue());
       sh.getRange(i + 2, STATUS_COL).setValue(d.value);
       const row = sh.getRange(i + 2, 1, 1, 13).getValues()[0];
+      // سجل التعديلات: مين غيّر حالة أنهي طلب ومن إيه لإيه وإمتى. «مين» = الاسم اللي كتبه في اللوحة + آخر 6 حروف من رمز جهازه
+      sheet('السجل', LOG_HEAD).appendRow([new Date(), cell(String(row[0])), cell(old), d.value,
+        cell(text(d.who, 30) || 'بدون اسم'), typeof d.device === 'string' && /^[a-f0-9]{64}$/.test(d.device) ? d.device.slice(-6) : '-']);
       return reply({ status: 'success', pushed: notifyCustomer(String(row[12]), String(row[0]), d.value) });
     } finally { lock.releaseLock(); }
   }

@@ -9,6 +9,18 @@
   <meta name="apple-mobile-web-app-title" content="زبدة المزرعة بيور" />
   <meta name="description" content="زبدة المزرعة بيور — زبدة بالضمان. زبدة وسمنة بلدي طبيعية 100% من قلب المزرعة." />
   <title>زبدة المزرعة بيور</title>
+  <link rel="canonical" href="https://app.elmazra-pure.com/" />
+  <!-- صورة وعنوان لما الرابط يتبعت على واتساب وفيسبوك -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="زبدة المزرعة بيور" />
+  <meta property="og:locale" content="ar_EG" />
+  <meta property="og:url" content="https://app.elmazra-pure.com/" />
+  <meta property="og:title" content="زبدة المزرعة بيور — زبدة وسمنة بلدي طبيعية 100%" />
+  <meta property="og:description" content="اطلب زبدة وسمنة بلدي من المزرعة لحد بابك. توصيل لـ14 محافظة والدفع عند الاستلام." />
+  <meta property="og:image" content="https://app.elmazra-pure.com/og-image.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
@@ -117,7 +129,7 @@
 
     /* PRODUCTS */
     .search-bar{display:flex;align-items:center;background:var(--card);border-radius:25px;padding:0 16px;box-shadow:0 2px 8px rgba(0,0,0,.1)}
-    .search-bar input{flex:1;border:none;outline:none;padding:12px 10px;font-size:14px;font-family:'Cairo',sans-serif;background:transparent;text-align:right;color:var(--black)}
+    .search-bar input{flex:1;border:none;outline:none;padding:12px 10px;font-size:14px;font-family:'Cairo',sans-serif;background:transparent;text-align:start;color:var(--black)}
     .search-bar input::placeholder{color:#6F8A7B}
 
     .cat-chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
@@ -180,7 +192,7 @@
     .mode-toggle{display:flex;background:var(--gray-light);border-radius:12px;padding:4px;gap:4px}
     .mode-btn{flex:1;padding:10px;border-radius:10px;border:none;cursor:pointer;font-family:'Cairo',sans-serif;font-size:13px;font-weight:700;color:var(--gray);background:transparent;transition:all .2s}
     .mode-btn.active{background:var(--card);color:var(--primary);box-shadow:0 1px 4px rgba(0,0,0,.1)}
-    .input-field{width:100%;background:var(--bg);border:1.5px solid var(--border);border-radius:12px;padding:13px 14px;font-size:14px;color:var(--black);font-family:'Cairo',sans-serif;outline:none;text-align:right;resize:none}
+    .input-field{width:100%;background:var(--bg);border:1.5px solid var(--border);border-radius:12px;padding:13px 14px;font-size:14px;color:var(--black);font-family:'Cairo',sans-serif;outline:none;text-align:start;resize:none}
     .input-field:focus{border-color:var(--primary)}
     textarea.input-field{height:100px}
 
@@ -206,6 +218,8 @@
     /* TOAST */
     .toast{position:fixed;bottom:calc(80px + var(--safe-bottom) + 16px);left:50%;transform:translateX(-50%) translateY(20px);background:var(--primary-dark);color:#fff;padding:12px 24px;border-radius:30px;font-size:13px;font-weight:700;opacity:0;transition:all .3s;pointer-events:none;white-space:nowrap;z-index:999}
     .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+    .toast.actionable.show{pointer-events:auto}
+    .toast-undo{margin-inline-start:12px;background:var(--primary);color:var(--on-primary);border:none;border-radius:20px;padding:5px 12px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:900;cursor:pointer}
 
     .page-hero{background:linear-gradient(135deg,var(--primary-dark),var(--primary));padding:20px 16px}
     .page-hero-title{color:#fff;font-size:20px;font-weight:900}
@@ -291,6 +305,7 @@
     </div>
     <div style="display:flex;align-items:center;gap:8px">
       <button id="installBtn" onclick="installPWA()" style="display:none;background:var(--secondary);color:var(--on-primary);border:none;border-radius:20px;padding:6px 12px;font-family:'Cairo',sans-serif;font-size:11px;font-weight:900;cursor:pointer">📲 تثبيت</button>
+      <button class="header-cart-btn" id="langBtn" onclick="setLang(appLang==='en'?'ar':'en')" aria-label="English" title="English / عربي" style="font-family:'Cairo',sans-serif;font-size:13px;font-weight:900">EN</button>
       <button class="header-cart-btn" onclick="openNotificationsModal()" title="الإشعارات" aria-label="الإشعارات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span class="cart-badge show" id="notifBadge">2</span></button>
       <button class="header-cart-btn" onclick="showPage('cart')" aria-label="السلة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg><span class="cart-badge" id="cartBadge">0</span></button>
     </div>
@@ -374,7 +389,15 @@
         <div class="p-section">
           <div class="search-bar" style="margin-bottom:12px"><span style="font-size:16px;color:var(--gray)">🔍</span><input type="text" id="searchInput" placeholder="ابحث عن منتج..." oninput="filterProducts()" /></div>
           <div class="cat-chips" id="catChips" style="margin-bottom:12px"></div>
-          <div style="font-size:12px;color:var(--gray);margin-bottom:10px" id="resultCount"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <div style="font-size:12px;color:var(--gray)" id="resultCount"></div>
+            <select id="sortSelect" onchange="renderProducts()" aria-label="ترتيب المنتجات" style="background:var(--card);color:var(--black);border:1px solid var(--border);border-radius:20px;padding:5px 10px;font-family:'Cairo',sans-serif;font-size:12px">
+              <option value="">الترتيب: الافتراضي</option>
+              <option value="low">السعر: الأقل أولاً</option>
+              <option value="high">السعر: الأعلى أولاً</option>
+              <option value="discount">الخصم: الأكبر أولاً</option>
+            </select>
+          </div>
           <div class="products-grid" id="productsGrid"></div>
         </div>
       </div>
@@ -398,8 +421,8 @@
         <div class="p-section">
           <div class="card" style="padding:16px">
             <div class="section-title" style="margin-bottom:12px">معلومات التواصل</div>
-            <div class="info-card" onclick="window.location.href='tel:01111390777'"><div class="info-icon-wrap">📞</div><div><div class="info-title">هاتف</div><div class="info-value" dir="ltr" style="text-align:right">01111390777</div></div></div>
-            <div class="info-card" onclick="window.location.href='tel:01111145857'"><div class="info-icon-wrap">📱</div><div><div class="info-title">هاتف 2</div><div class="info-value" dir="ltr" style="text-align:right">01111145857</div></div></div>
+            <div class="info-card" onclick="window.location.href='tel:01111390777'"><div class="info-icon-wrap">📞</div><div><div class="info-title">هاتف</div><div class="info-value" dir="ltr" style="text-align:start">01111390777</div></div></div>
+            <div class="info-card" onclick="window.location.href='tel:01111145857'"><div class="info-icon-wrap">📱</div><div><div class="info-title">هاتف 2</div><div class="info-value" dir="ltr" style="text-align:start">01111145857</div></div></div>
             <div class="info-card" onclick="openFacebook()"><div class="info-icon-wrap">📘</div><div><div class="info-title">صفحة فيسبوك</div><div class="info-value">زبدة المزرعة بيور</div></div></div>
             <div class="info-card"><div class="info-icon-wrap">📍</div><div><div class="info-title">العنوان</div><div class="info-value">الشرقية — العاشر من رمضان</div></div></div>
             <div class="info-card"><div class="info-icon-wrap">🌐</div><div><div class="info-title">الموقع</div><div class="info-value">www.elmazra-pure.com</div></div></div>
@@ -422,12 +445,22 @@
         </div>
         <div class="p-section" style="padding-top:0">
           <div class="card" style="padding:16px">
-            <div class="section-title" style="margin-bottom:12px">✉️ أرسل رسالة أو استفسار</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px">
+              <div class="section-title">✉️ أرسل رسالة أو استفسار</div>
+              <button onclick="reportProblem()" style="background:transparent;border:1px solid var(--accent);color:#FF8A8A;border-radius:20px;padding:5px 10px;font-family:'Cairo',sans-serif;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap">⚠️ بلّغ عن مشكلة</button>
+            </div>
             <input type="text" class="input-field" id="cName" placeholder="اسمك *" style="margin-bottom:10px" />
             <input type="tel" class="input-field" id="cPhone" placeholder="رقم هاتفك *" style="margin-bottom:10px" />
             <textarea class="input-field" id="cMessage" placeholder="اكتب رسالتك أو استفسارك هنا... *"></textarea>
             <div style="height:12px"></div>
             <button class="btn btn-primary" id="contactSubmitBtn" onclick="sendContactMessage()">📩 إرسال الرسالة</button>
+          </div>
+        </div>
+        <div class="p-section" style="padding-top:0">
+          <div class="card" style="padding:6px 16px">
+            <a class="info-card" href="./faq.html" style="text-decoration:none;color:inherit"><div class="info-icon-wrap">❓</div><div><div class="info-title">الأسئلة الشائعة</div><div class="info-value">الدفع، الشحن، الضمان، ومتابعة الطلب</div></div></a>
+            <a class="info-card" href="./terms.html" style="text-decoration:none;color:inherit"><div class="info-icon-wrap">📄</div><div><div class="info-title">شروط الاستخدام</div></div></a>
+            <a class="info-card" href="./privacy.html" style="text-decoration:none;color:inherit"><div class="info-icon-wrap">🔒</div><div><div class="info-title">سياسة الخصوصية</div></div></a>
           </div>
         </div>
       </div>
@@ -489,6 +522,7 @@
         <div class="summary-row" style="margin-bottom:0"><span class="summary-label">الإجمالي المطلوب</span><span class="summary-total" id="modalTotal">0 ج.م</span></div>
       </div>
       <button class="btn btn-primary" onclick="submitOrder()">✅ تأكيد وإرسال الطلب</button>
+      <div style="text-align:center;font-size:11px;color:var(--gray);margin-top:8px">بإرسال الطلب أنت موافق على <a href="./terms.html" style="color:var(--primary-light)">شروط الاستخدام</a> و<a href="./privacy.html" style="color:var(--primary-light)">سياسة الخصوصية</a></div>
     </div>
   </div>
 </div>
@@ -514,7 +548,7 @@
     <div style="text-align:center;padding:8px 4px 16px">
       <img src="./icon-192.png" alt="المزرعة بيور" style="width:72px;height:72px;border-radius:16px;margin-bottom:10px;border:2px solid var(--secondary)" />
       <div style="font-weight:900;font-size:15px;color:var(--black);margin-bottom:12px">ثبّت "زبدة المزرعة بيور" على شاشة الآيفون في ثانيتين:</div>
-      <div style="background:var(--bg);border-radius:12px;padding:14px;text-align:right;font-size:13px;line-height:2">
+      <div style="background:var(--bg);border-radius:12px;padding:14px;text-align:start;font-size:13px;line-height:2">
         <div>1️⃣ افتح الرابط في متصفح <b>Safari</b></div>
         <div>2️⃣ اضغط على زر المشاركة <b>(⬆️)</b> في أسفل الشاشة</div>
         <div>3️⃣ اختر <b>"إضافة إلى الشاشة الرئيسية"</b> (Add to Home Screen ➕)</div>
@@ -532,7 +566,18 @@
       <button class="modal-close" onclick="document.getElementById('notificationsModal').classList.remove('open')">✕</button>
     </div>
     <button id="enableNotifBtn" class="btn btn-primary" onclick="requestNotifPermission()" style="margin-bottom:14px">🔔 تفعيل إشعارات الهاتف</button>
+    <button id="toggleNotifBtn" class="btn btn-outline" onclick="togglePush()" style="display:none;margin-bottom:14px"></button>
     <div id="notifList"></div>
+  </div>
+</div>
+
+<!-- ترحيب وشرح أول استخدام (مرة واحدة بس) -->
+<div class="modal-backdrop" id="introModal">
+  <div class="modal-sheet" style="text-align:center">
+    <div id="introStep" style="padding:10px 4px 4px;min-height:190px"></div>
+    <div id="introDots" style="display:flex;justify-content:center;gap:6px;margin:10px 0 14px"></div>
+    <button class="btn btn-primary" id="introNext" onclick="introGo(1)"></button>
+    <button onclick="closeIntro()" style="background:none;border:none;color:var(--gray);font-family:'Cairo',sans-serif;font-size:12px;margin-top:8px;cursor:pointer;padding:6px">تخطي</button>
   </div>
 </div>
 
@@ -659,11 +704,16 @@ function renderCatChips(){
 }
 function setCat(id){selectedCat=id;renderCatChips();renderProducts();}
 function filterProducts(){renderProducts();}
+// البحث يتجاهل الهمزات والتاء المربوطة والألف المقصورة والتشكيل والتطويل
+function normAr(t){return String(t).toLowerCase().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/\s+/g,' ').trim();}
 
 function renderProducts(){
   renderCatChips();
-  const q=(document.getElementById('searchInput')?.value||'').trim().toLowerCase();
-  const f=products.filter(p=>{const mc=selectedCat==='all'||p.cat===selectedCat;const mq=!q||(p.name+' '+p.desc).toLowerCase().includes(q);return mc&&mq;});
+  // كل كلمة لازم تكون موجودة، و«ال» في أول الكلمة مش شرط (السمنة = سمنة)
+  const words=normAr(document.getElementById('searchInput')?.value||'').split(' ').filter(Boolean).map(w=>w.length>3?w.replace(/^ال/,''):w);
+  const f=products.filter(p=>{const mc=selectedCat==='all'||p.cat===selectedCat;const t=normAr(p.name+' '+p.desc);return mc&&words.every(w=>t.includes(w));});
+  const sort=document.getElementById('sortSelect')?.value;
+  if(sort)f.sort((a,b)=>sort==='low'?a.price-b.price:sort==='high'?b.price-a.price:(b.discount||0)-(a.discount||0));
   document.getElementById('resultCount').textContent=f.length+' منتج';
   document.getElementById('productsGrid').innerHTML=f.length?f.map(p=>`
     <div class="product-card" onclick="showPage('detail',products.find(x=>x.id==='${p.id}'))">
@@ -720,12 +770,21 @@ function renderDetail(p){
         <div style="display:flex;flex-direction:column;gap:10px">
           <button class="btn btn-primary" onclick="addToCartDetail('${p.id}')">🛒 أضف للسلة</button>
           <button class="btn btn-outline" onclick="orderNowDirect('${p.id}')">⚡ اطلب الآن مباشرة</button>
+          <button class="btn btn-outline" onclick="shareProduct('${p.id}')">🔗 شارك المنتج أو انسخ الرابط</button>
         </div>
       </div>
     </div>`;
 }
 function changeQty(d){qty=Math.max(1,qty+d);document.getElementById('qtyNum').textContent=qty;document.getElementById('detailTotal').textContent=(currentDetail.price*qty)+' ج.م';}
 function addToCartDetail(pid){const p=products.find(x=>x.id===pid);for(let i=0;i<qty;i++)addToCartObj(p);showToast('✅ تمت الإضافة للسلة');}
+// رابط المنتج: app.elmazra-pure.com/#p=ID بيفتح المنتج على طول
+function productLink(pid){return location.origin+location.pathname.replace(/index\.html$/,'')+'#p='+encodeURIComponent(pid);}
+async function shareProduct(pid){
+  const p=products.find(x=>x.id===pid);if(!p)return;const url=productLink(pid);
+  if(navigator.share){try{await navigator.share({title:p.name,text:p.name+' — '+p.price+' ج.م من زبدة المزرعة بيور',url});return;}catch(e){if(e.name==='AbortError')return;}}
+  try{await navigator.clipboard.writeText(url);showToast('✅ اتنسخ الرابط، ابعته لأي حد');}
+  catch{prompt('انسخ الرابط ده:',url);}
+}
 function orderNowDirect(pid){addToCartDetail(pid);showPage('cart');openCheckoutModal();}
 
 // ============== REVIEWS ==============
@@ -768,8 +827,10 @@ function renderCart(){
     document.getElementById('cartSummary').style.display='block';
   }
 }
-function cartQty(id,d){const item=cart.find(i=>i.id===id);if(!item)return;item.qty+=d;if(item.qty<=0)cart=cart.filter(i=>i.id!==id);saveCart();updateCartBadge();renderCart();}
-function removeFromCart(id){cart=cart.filter(i=>i.id!==id);saveCart();updateCartBadge();renderCart();showToast('🗑️ تم الحذف');}
+function cartSnapshot(){return cart.map(i=>({...i}));}
+function restoreCart(prev){cart=prev;saveCart();updateCartBadge();renderCart();}
+function cartQty(id,d){const item=cart.find(i=>i.id===id);if(!item)return;const prev=cartSnapshot();item.qty+=d;if(item.qty<=0){cart=cart.filter(i=>i.id!==id);showToast('🗑️ اتشال من السلة',()=>restoreCart(prev));}saveCart();updateCartBadge();renderCart();}
+function removeFromCart(id){const prev=cartSnapshot();cart=cart.filter(i=>i.id!==id);saveCart();updateCartBadge();renderCart();showToast('🗑️ تم الحذف',()=>restoreCart(prev));}
 
 function getOrders(){try{return JSON.parse(localStorage.getItem('mazraa_orders')||'[]')}catch{return[]}}
 function saveOrder(order){const o=getOrders();o.unshift(order);localStorage.setItem('mazraa_orders',JSON.stringify(o));updateOrdersBadge();}
@@ -858,12 +919,17 @@ function openOrdersModal(newOrderId=null){
   document.getElementById('ordersModal').classList.add('open');
 }
 function clearLocalUserData(){
+  const keys=['mazraa_orders','mazraa_cart','mazraa_notifs'],saved=keys.map(k=>localStorage.getItem(k));
   localStorage.removeItem('mazraa_orders');
   localStorage.removeItem('mazraa_cart');
   localStorage.removeItem('mazraa_notifs');
   cart=[];updateCartBadge();updateOrdersBadge();renderCart();
   closeOrdersModal();
-  showToast('🗑️ تم مسح جميع بياناتك من هذا الجهاز');
+  showToast('🗑️ اتمسحت بياناتك من الجهاز',()=>{
+    keys.forEach((k,i)=>{if(saved[i]!==null)localStorage.setItem(k,saved[i]);});
+    try{cart=JSON.parse(localStorage.getItem('mazraa_cart')||'[]');}catch{cart=[];}
+    updateCartBadge();updateOrdersBadge();updateNotifBadge();renderCart();
+  });
 }
 function closeOrdersModal(){document.getElementById('ordersModal').classList.remove('open');}
 
@@ -885,10 +951,25 @@ async function sendContactMessage(){
   document.getElementById('cName').value='';document.getElementById('cPhone').value='';document.getElementById('cMessage').value='';
   showToast('✅ تم استلام رسالتك بنجاح! سنتواصل معك قريباً');
 }
+// «بلّغ عن مشكلة»: نفس فورم الرسايل، بيتكتب فيه أول الرسالة ونوع الجهاز عشان نعرف نصلح
+function reportProblem(){
+  const m=document.getElementById('cMessage');
+  if(!m.value.startsWith('⚠️ مشكلة'))m.value='⚠️ مشكلة في التطبيق ('+(navigator.userAgentData?.platform||navigator.platform||'')+(isStandalone?'، مثبّت':'')+'):\n'+m.value;
+  m.focus();m.setSelectionRange(m.value.length,m.value.length);
+  showToast('✍️ اكتب اللي حصل وابعت');
+}
 function openFacebook(){window.open(FB_URL,'_blank');}
 
 // ============== TOAST ==============
-function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);}
+let toastTimer;
+// undo: دالة اختيارية، لو موجودة يظهر زر «تراجع» لمدة 5 ثواني
+function showToast(msg,undo){
+  const t=document.getElementById('toast');t.textContent=msg;
+  if(undo){const b=document.createElement('button');b.className='toast-undo';b.textContent='↩️ تراجع';
+    b.onclick=()=>{clearTimeout(toastTimer);t.classList.remove('show','actionable');undo();showToast('↩️ رجّعناها زي ما كانت');};t.append(b);}
+  t.classList.toggle('actionable',!!undo);t.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show','actionable'),undo?5000:2800);
+}
 
 // ============== PWA INSTALL & SERVICE WORKER ==============
 if('serviceWorker' in navigator){
@@ -958,7 +1039,7 @@ async function pushAppNotification(title,body){
   saveNotifs(list.slice(0,15));
   localStorage.setItem('mazraa_notifs_seen','0');
   updateNotifBadge();
-  if('Notification' in window && Notification.permission==='granted'){
+  if('Notification' in window && Notification.permission==='granted' && !pushOff()){
     try{
       const reg=await navigator.serviceWorker?.ready;
       if(reg && reg.showNotification){
@@ -994,6 +1075,7 @@ async function requestNotifPermission(){
   const btn=document.getElementById('enableNotifBtn');
   if(granted){
     if(btn) btn.style.display='none';
+    if(pushOff())togglePush();
     showToast('✅ تم تفعيل الإشعارات بنجاح!');
     pushAppNotification('🌿 أهلاً بك في زبدة المزرعة بيور','ستصلك إشعارات العروض الحصرية وحالة طلباتك على هاتفك.');
     openNotificationsModal();
@@ -1001,7 +1083,23 @@ async function requestNotifPermission(){
     showToast('⚠️ يرجى السماح بالإشعارات من إعدادات المتصفح');
   }
 }
+// إيقاف/تشغيل الإشعارات من التطبيق نفسه (من غير إعدادات المتصفح)
+function pushOff(){return localStorage.getItem('mazraa_push_off')==='1';}
+function renderPushToggle(){
+  const b=document.getElementById('toggleNotifBtn');if(!b)return;
+  const granted='Notification' in window&&Notification.permission==='granted';
+  b.style.display=granted?'flex':'none';
+  b.textContent=pushOff()?'🔔 تشغيل الإشعارات تاني':'🔕 إيقاف الإشعارات';
+}
+function togglePush(){
+  const off=!pushOff();
+  try{localStorage.setItem('mazraa_push_off',off?'1':'0');}catch{}
+  if(window.OneSignalDeferred)window.OneSignalDeferred.push(async OS=>{try{off?await OS.User.PushSubscription.optOut():await OS.User.PushSubscription.optIn();}catch{}});
+  renderPushToggle();
+  showToast(off?'🔕 وقفنا الإشعارات، تقدر ترجعها من هنا':'🔔 الإشعارات اشتغلت تاني');
+}
 function openNotificationsModal(){
+  renderPushToggle();
   localStorage.setItem('mazraa_notifs_seen','1');
   updateNotifBadge();
   const btn=document.getElementById('enableNotifBtn');
@@ -1025,6 +1123,39 @@ document.querySelectorAll('.modal-backdrop').forEach(m=>{
 
 // ============== INIT ==============
 renderHome();renderProducts();updateCartBadge();updateOrdersBadge();updateNotifBadge();
+// فتح صفحة أو منتج من الرابط: #p=6 أو #products أو #contact
+function openFromHash(){
+  const h=decodeURIComponent(location.hash.slice(1));if(!h)return;
+  if(h.startsWith('p=')){const p=products.find(x=>x.id===h.slice(2));if(p)showPage('detail',p);}
+  else if(['home','products','reviews','contact','cart'].includes(h))showPage(h);
+  history.replaceState(null,'',location.pathname+location.search); // عشان نفس الرابط يشتغل تاني لو اتضغط
+}
+const openedFromLink=!!location.hash;
+openFromHash();window.addEventListener('hashchange',openFromHash);
+
+// ============== وضع الصيانة ==============
+// عشان تقفل التطبيق وقت تحديث كبير: غيّر "maintenance" لـ true في status.json على GitHub. ولما تخلص رجّعها false
+fetch('./status.json',{cache:'no-store'}).then(r=>r.json()).then(st=>{
+  if(st&&st.maintenance===true)location.replace('./maintenance.html');
+}).catch(()=>{});
+
+// ============== أول استخدام ==============
+const INTRO=[
+  ['👋','أهلاً بيك في المزرعة بيور','زبدة وسمنة بلدي طبيعية 100% من المزرعة لحد بابك.'],
+  ['🛒','اطلب في 3 خطوات','اختار المنتج ← حطه في السلة ← اكتب اسمك وعنوانك. والدفع عند الاستلام، والشحن 50 ج.م.'],
+  ['🔔','تابع طلبك وعروضك','فعّل الإشعارات من زر الجرس فوق عشان يوصلك تأكيد الطلب والعروض الجديدة. وتقدر تثبّت التطبيق على موبايلك.'],
+];
+let introI=0;
+function renderIntro(){
+  const [icon,title,body]=INTRO[introI];
+  document.getElementById('introStep').innerHTML=`<div style="font-size:58px">${icon}</div><div class="modal-title" style="margin:10px 0 8px;font-size:20px;color:var(--primary-light)">${title}</div><div style="font-size:14px;color:var(--black);line-height:1.9">${body}</div>`;
+  document.getElementById('introDots').innerHTML=INTRO.map((_,i)=>`<span style="width:${i===introI?20:7}px;height:7px;border-radius:4px;background:${i===introI?'var(--primary)':'var(--border)'}"></span>`).join('');
+  document.getElementById('introNext').textContent=introI<INTRO.length-1?'التالي ←':'يلا نبدأ 🧈';
+}
+function introGo(d){introI+=d;if(introI>=INTRO.length)return closeIntro();renderIntro();}
+function closeIntro(){document.getElementById('introModal').classList.remove('open');try{localStorage.setItem('mazraa_intro','1');}catch{}}
+// اللي داخل من رابط منتج مش هيشوف الشرح عشان ما يقطعش عليه
+if(!localStorage.getItem('mazraa_intro')&&!openedFromLink){renderIntro();setTimeout(()=>document.getElementById('introModal').classList.add('open'),800);}
 // الأسعار الحالية من EasyOrders عن طريق السكريبت، ولو فشل بتفضل الأسعار اللي فوق
 fetch(GOOGLE_SHEET_URL).then(r=>r.json()).then(({prices})=>{
   if(!prices)return;
@@ -1033,6 +1164,9 @@ fetch(GOOGLE_SHEET_URL).then(r=>r.json()).then(({prices})=>{
   saveCart();renderHome();renderProducts();renderCart();updateCartBadge();
 }).catch(()=>{});
 </script>
+<script src="./i18n.js"></script>
+<script>if(appLang==='en'){const b=document.getElementById('langBtn');b.textContent='ع';b.setAttribute('aria-label','العربية');}</script>
 <div id="tsBox" style="position:fixed;bottom:90px;left:50%;transform:translateX(-50%);z-index:9999"></div>
+<!-- Cloudflare Web Analytics: زيارات مجهولة الهوية من غير كوكيز. الأرقام في dash.cloudflare.com ← Web analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5b343fce66c947ac909f0abc9491a345"}'></script>
 </body>
 </html>
