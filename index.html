@@ -6,6 +6,7 @@
   <script>document.write('<base href="'+location.pathname.replace(/[^/]*$/,'')+'">');</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0A1F15" />
+  <script>try{if(localStorage.getItem('mazraa_theme')==='light')document.documentElement.classList.add('light');}catch(e){}</script>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="زبدة المزرعة بيور" />
@@ -291,6 +292,15 @@
     .nav-item.active::before{content:'';position:absolute;top:6px;width:26px;height:3px;border-radius:3px;background:var(--primary)}
     .nav-item.active .nav-icon{margin-top:4px}
     .cart-summary{bottom:calc(72px + var(--safe-bottom));border:1px solid rgba(201,164,92,.3);border-radius:22px 22px 0 0}
+    /* الوضع الفاتح (اختياري من صفحة تواصل معنا). الهيدر والتنقل وعناوين الصفحات بيفضلوا أخضر غامق */
+    html.light{--bg:#F6F1E6;--white:#FFFFFF;--card:#FFFFFF;--black:#1E2A22;--gray:#5F6B63;--gray-light:#EFE7D6;--border:#E3D7BD;--primary:#A97E35;--primary-light:#8A6424}
+    html.light .app-header,html.light .bottom-nav,html.light .page-hero,html.light .toast{--primary-light:#E0C285;--primary:#C9A45C;--card:#173A29;--gray:#A9B8AE;--black:#F5EFE2}
+    html.light .header-cart-btn{background:#173A29}
+    html.light .product-card,html.light .featured-card{box-shadow:0 6px 16px rgba(60,40,10,.10)}
+    html.light .cat-emoji{background:radial-gradient(circle at 30% 30%,#FFFFFF,#F1E7D2)}
+    html.light .rating-badge{background:rgba(255,255,255,.85);color:#1E2A22}
+    html.light .input-field::placeholder{color:#8B958E}
+    html.light img{background:linear-gradient(135deg,#EFE7D6,#E3D7BD)}
   </style>
 </head>
 <body>
@@ -463,6 +473,7 @@
             <a class="info-card" href="./faq.html" style="text-decoration:none;color:inherit"><div class="info-icon-wrap">❓</div><div><div class="info-title">الأسئلة الشائعة</div><div class="info-value">الدفع، الشحن، الضمان، ومتابعة الطلب</div></div></a>
             <a class="info-card" href="./terms.html" style="text-decoration:none;color:inherit"><div class="info-icon-wrap">📄</div><div><div class="info-title">شروط الاستخدام</div></div></a>
             <a class="info-card" href="./privacy.html" style="text-decoration:none;color:inherit"><div class="info-icon-wrap">🔒</div><div><div class="info-title">سياسة الخصوصية</div></div></a>
+            <div class="info-card" onclick="toggleTheme()" role="button" tabindex="0"><div class="info-icon-wrap">🌓</div><div><div class="info-title">المظهر</div><div class="info-value" id="themeLabel">داكن — اضغط للفاتح</div></div></div>
           </div>
         </div>
       </div>
@@ -979,6 +990,8 @@ function reportProblem(){
   m.focus();m.setSelectionRange(m.value.length,m.value.length);
   showToast('✍️ اكتب اللي حصل وابعت');
 }
+function renderThemeLabel(){const l=document.getElementById('themeLabel');if(l)l.textContent=document.documentElement.classList.contains('light')?'فاتح — اضغط للداكن':'داكن — اضغط للفاتح';}
+function toggleTheme(){const light=document.documentElement.classList.toggle('light');try{localStorage.setItem('mazraa_theme',light?'light':'dark');}catch{}renderThemeLabel();}
 function openFacebook(){window.open(FB_URL,'_blank');}
 
 // ============== TOAST ==============
@@ -1143,7 +1156,7 @@ document.querySelectorAll('.modal-backdrop').forEach(m=>{
 });
 
 // ============== INIT ==============
-renderHome();renderProducts();updateCartBadge();updateOrdersBadge();updateNotifBadge();
+renderHome();renderProducts();updateCartBadge();updateOrdersBadge();updateNotifBadge();renderThemeLabel();
 // فتح صفحة أو منتج من الرابط: #p=6 أو #products أو #contact
 function openFromHash(){
   const h=decodeURIComponent(location.hash.slice(1));if(!h)return;

@@ -16,6 +16,7 @@
 </head>
 <body>
   <div class="container">
+    <div id="ar">
     <h1>شروط الاستخدام</h1>
     <p class="muted">آخر تحديث: ديسمبر 2026</p>
     <p>باستخدامك تطبيق أو موقع <strong>زبدة المزرعة بيور</strong> وإرسال طلب من خلاله، فأنت توافق على الشروط التالية.</p>
@@ -56,9 +57,54 @@
     العنوان: الشرقية — العاشر من رمضان<br />
     الموقع: www.elmazra-pure.com</p>
 
-    <div class="links"><a href="./faq.html">الأسئلة الشائعة</a> • <a href="./terms.html">شروط الاستخدام</a> • <a href="./privacy.html">سياسة الخصوصية</a></div>
+    <div class="links"><a href="./faq.html">الأسئلة الشائعة</a> • <a href="./terms.html">شروط الاستخدام</a> • <a href="./privacy.html">سياسة الخصوصية</a> • <a href="#" onclick="return setLang('en')">English</a></div>
     <a class="back" href="./">← العودة إلى التطبيق</a>
+    </div>
+    <div id="en" lang="en" dir="ltr" hidden>
+      <h1>Terms of use</h1>
+      <p class="muted">Last updated: December 2026</p>
+      <p>By using the <strong>El Mazraa Pure Butter</strong> app or website and placing an order, you agree to these terms.</p>
+      <h2>1. Orders</h2>
+      <ul>
+        <li>An order is provisional until we contact you by phone or message to confirm it.</li>
+        <li>Your name, phone number and address must be correct and complete. We may cancel any order with wrong details or whose owner we cannot reach.</li>
+        <li>You can change or cancel your order by contacting us before it ships.</li>
+      </ul>
+      <h2>2. Prices and offers</h2>
+      <ul>
+        <li>Prices are in Egyptian pounds and may change from time to time. The price that applies is the price when you send the order.</li>
+        <li>Offers are for a limited time and while quantities last.</li>
+      </ul>
+      <h2>3. Shipping and delivery</h2>
+      <ul>
+        <li>We deliver to the 14 governorates listed in the app. Shipping is EGP 50 per order.</li>
+        <li>Delivery usually takes 1 to 7 working days from confirmation, and may be delayed by circumstances beyond our control.</li>
+      </ul>
+      <h2>4. Payment</h2>
+      <p>Payment is cash on delivery. Please check your order when you receive it.</p>
+      <h2>5. Guarantee, exchange and refund</h2>
+      <p>If a product arrives damaged or different from what you ordered, contact us within 48 hours of delivery and we will replace it or refund you depending on the case.</p>
+      <h2>6. Limitation of liability</h2>
+      <p>Our products are natural foods and must be stored as instructed on them. We are not responsible for improper storage after delivery.</p>
+      <h2>7. Changes to these terms</h2>
+      <p>We may update these terms from time to time; the version published here is the one in force.</p>
+      <h2>8. Contact us</h2>
+      <p>Phone: 01111390777 — 01111145857<br />
+    Address: Sharqia — 10th of Ramadan City<br />
+    Website: www.elmazra-pure.com</p>
+      <div class="links"><a href="./faq.html">FAQ</a> • <a href="./terms.html">Terms of use</a> • <a href="./privacy.html">Privacy policy</a> • <a href="#" onclick="return setLang('ar')">العربية</a></div>
+      <a class="back" href="./">← Back to the app</a>
+    </div>
   </div>
+  <script>
+    // نفس لغة التطبيق (زرار EN). الصفحة فيها النسختين، وبيظهر بس اللي اتختار
+    function setLang(l){try{localStorage.setItem('mazraa_lang',l);}catch(e){}showLang();return false;}
+    function showLang(){var en=localStorage.getItem('mazraa_lang')==='en';
+      document.getElementById('ar').hidden=en;document.getElementById('en').hidden=!en;
+      document.documentElement.lang=en?'en':'ar';document.documentElement.dir=en?'ltr':'rtl';
+      document.title=document.getElementById(en?'en':'ar').querySelector('h1').textContent+(en?' — El Mazraa Pure':' — زبدة المزرعة بيور');}
+    showLang();
+  </script>
 <!-- Cloudflare Web Analytics: زيارات مجهولة الهوية من غير كوكيز. الأرقام في dash.cloudflare.com ← Web analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5b343fce66c947ac909f0abc9491a345"}'></script>
 </body>
 </html>
