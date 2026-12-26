@@ -444,12 +444,22 @@
         </div>
         <div class="p-section" style="padding-top:0">
           <div class="card" style="padding:16px">
-            <div class="section-title" style="margin-bottom:12px">✉️ أرسل رسالة أو استفسار</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px">
+              <div class="section-title">✉️ أرسل رسالة أو استفسار</div>
+              <button onclick="reportProblem()" style="background:transparent;border:1px solid var(--accent);color:#FF8A8A;border-radius:20px;padding:5px 10px;font-family:'Cairo',sans-serif;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap">⚠️ بلّغ عن مشكلة</button>
+            </div>
             <input type="text" class="input-field" id="cName" placeholder="اسمك *" style="margin-bottom:10px" />
             <input type="tel" class="input-field" id="cPhone" placeholder="رقم هاتفك *" style="margin-bottom:10px" />
             <textarea class="input-field" id="cMessage" placeholder="اكتب رسالتك أو استفسارك هنا... *"></textarea>
             <div style="height:12px"></div>
             <button class="btn btn-primary" id="contactSubmitBtn" onclick="sendContactMessage()">📩 إرسال الرسالة</button>
+          </div>
+        </div>
+        <div class="p-section" style="padding-top:0">
+          <div class="card" style="padding:6px 16px">
+            <a class="info-card" href="./faq.html" style="text-decoration:none;color:inherit"><div class="info-icon-wrap">❓</div><div><div class="info-title">الأسئلة الشائعة</div><div class="info-value">الدفع، الشحن، الضمان، ومتابعة الطلب</div></div></a>
+            <a class="info-card" href="./terms.html" style="text-decoration:none;color:inherit"><div class="info-icon-wrap">📄</div><div><div class="info-title">شروط الاستخدام</div></div></a>
+            <a class="info-card" href="./privacy.html" style="text-decoration:none;color:inherit"><div class="info-icon-wrap">🔒</div><div><div class="info-title">سياسة الخصوصية</div></div></a>
           </div>
         </div>
       </div>
@@ -511,6 +521,7 @@
         <div class="summary-row" style="margin-bottom:0"><span class="summary-label">الإجمالي المطلوب</span><span class="summary-total" id="modalTotal">0 ج.م</span></div>
       </div>
       <button class="btn btn-primary" onclick="submitOrder()">✅ تأكيد وإرسال الطلب</button>
+      <div style="text-align:center;font-size:11px;color:var(--gray);margin-top:8px">بإرسال الطلب أنت موافق على <a href="./terms.html" style="color:var(--primary-light)">شروط الاستخدام</a> و<a href="./privacy.html" style="color:var(--primary-light)">سياسة الخصوصية</a></div>
     </div>
   </div>
 </div>
@@ -927,6 +938,13 @@ async function sendContactMessage(){
   if(!sent) return;
   document.getElementById('cName').value='';document.getElementById('cPhone').value='';document.getElementById('cMessage').value='';
   showToast('✅ تم استلام رسالتك بنجاح! سنتواصل معك قريباً');
+}
+// «بلّغ عن مشكلة»: نفس فورم الرسايل، بيتكتب فيه أول الرسالة ونوع الجهاز عشان نعرف نصلح
+function reportProblem(){
+  const m=document.getElementById('cMessage');
+  if(!m.value.startsWith('⚠️ مشكلة'))m.value='⚠️ مشكلة في التطبيق ('+(navigator.userAgentData?.platform||navigator.platform||'')+(isStandalone?'، مثبّت':'')+'):\n'+m.value;
+  m.focus();m.setSelectionRange(m.value.length,m.value.length);
+  showToast('✍️ اكتب اللي حصل وابعت');
 }
 function openFacebook(){window.open(FB_URL,'_blank');}
 
