@@ -16,6 +16,7 @@
 </head>
 <body>
   <div class="container">
+    <div id="ar">
     <h1>الأسئلة الشائعة</h1>
     <details><summary>إزاي أطلب من التطبيق؟</summary><p>اختار المنتج، واضغط «أضف للسلة» أو «اطلب الآن مباشرة»، وبعدين اكتب اسمك ورقم موبايلك والمحافظة والعنوان، واضغط «تأكيد وإرسال الطلب». هنكلمك نأكد الطلب.</p></details>
     <details><summary>الدفع إزاي؟</summary><p>الدفع كاش عند الاستلام، من غير أي دفع مسبق.</p></details>
@@ -32,9 +33,38 @@
     العنوان: الشرقية — العاشر من رمضان<br />
     الموقع: www.elmazra-pure.com</p>
 
-    <div class="links"><a href="./faq.html">الأسئلة الشائعة</a> • <a href="./terms.html">شروط الاستخدام</a> • <a href="./privacy.html">سياسة الخصوصية</a></div>
+    <div class="links"><a href="./faq.html">الأسئلة الشائعة</a> • <a href="./terms.html">شروط الاستخدام</a> • <a href="./privacy.html">سياسة الخصوصية</a> • <a href="#" onclick="return setLang('en')">English</a></div>
     <a class="back" href="./">← العودة إلى التطبيق</a>
+    </div>
+    <div id="en" lang="en" dir="ltr" hidden>
+      <h1>Frequently asked questions</h1>
+      <details><summary>How do I order in the app?</summary><p>Pick a product, tap "Add to cart" or "Buy now", then enter your name, mobile number, governorate and address, and tap "Confirm & send order". We will call you to confirm.</p></details>
+      <details><summary>How do I pay?</summary><p>Cash on delivery, with no payment in advance.</p></details>
+      <details><summary>How much is shipping and how long does it take?</summary><p>Shipping is EGP 50 per order, and delivery takes 1 to 7 working days.</p></details>
+      <details><summary>Which governorates do you deliver to?</summary><p>Cairo, Giza, Alexandria, Sharqia, Dakahlia, Damietta, Kafr El Sheikh, Port Said, Ismailia, Suez, Qalyubia, Minya, Assiut and Beni Suef.</p></details>
+      <details><summary>How do I track my order?</summary><p>In the cart, tap "My orders". If you turned on notifications, you will get one when your order is confirmed, shipped and delivered.</p></details>
+      <details><summary>Can I change or cancel my order?</summary><p>Yes. Call us on 01111390777 or send a message from the "Contact us" page before the order ships.</p></details>
+      <details><summary>What does "guaranteed butter" mean?</summary><p>If a product arrives damaged or different from what you ordered, contact us within 48 hours of delivery and we will replace it or refund you.</p></details>
+      <details><summary>How do I hear about new offers?</summary><p>Turn on notifications with the bell 🔔 at the top and you will get every new offer. You can turn them off anytime from the same place.</p></details>
+      <details><summary>How do I install the app on my phone?</summary><p>On Android tap the "Install" button at the top. On iPhone open the site in Safari, tap the Share button and choose "Add to Home Screen".</p></details>
+      <details><summary>I have a problem with the app. What do I do?</summary><p>On the "Contact us" page tap "Report a problem", describe what happened and we will get back to you.</p></details>
+      <h2>Still have a question?</h2>
+      <p>Phone: 01111390777 — 01111145857<br />
+    Address: Sharqia — 10th of Ramadan City<br />
+    Website: www.elmazra-pure.com</p>
+      <div class="links"><a href="./faq.html">FAQ</a> • <a href="./terms.html">Terms of use</a> • <a href="./privacy.html">Privacy policy</a> • <a href="#" onclick="return setLang('ar')">العربية</a></div>
+      <a class="back" href="./">← Back to the app</a>
+    </div>
   </div>
+  <script>
+    // نفس لغة التطبيق (زرار EN). الصفحة فيها النسختين، وبيظهر بس اللي اتختار
+    function setLang(l){try{localStorage.setItem('mazraa_lang',l);}catch(e){}showLang();return false;}
+    function showLang(){var en=localStorage.getItem('mazraa_lang')==='en';
+      document.getElementById('ar').hidden=en;document.getElementById('en').hidden=!en;
+      document.documentElement.lang=en?'en':'ar';document.documentElement.dir=en?'ltr':'rtl';
+      document.title=document.getElementById(en?'en':'ar').querySelector('h1').textContent+(en?' — El Mazraa Pure':' — زبدة المزرعة بيور');}
+    showLang();
+  </script>
 <!-- Cloudflare Web Analytics: زيارات مجهولة الهوية من غير كوكيز. الأرقام في dash.cloudflare.com ← Web analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5b343fce66c947ac909f0abc9491a345"}'></script>
 </body>
 </html>

@@ -16,6 +16,7 @@
 </head>
 <body>
   <div class="container">
+    <div id="ar">
     <h1>سياسة الخصوصية</h1>
     <p class="muted">آخر تحديث: ديسمبر 2026</p>
     <p>نحن في <strong>زبدة المزرعة بيور</strong> نحترم خصوصيتك ونلتزم بحماية بياناتك الشخصية عند استخدامك لتطبيقنا أو موقعنا الإلكتروني.</p>
@@ -44,9 +45,44 @@
     العنوان: الشرقية — العاشر من رمضان<br />
     الموقع: www.elmazra-pure.com</p>
 
-    <div class="links"><a href="./faq.html">الأسئلة الشائعة</a> • <a href="./terms.html">شروط الاستخدام</a> • <a href="./privacy.html">سياسة الخصوصية</a></div>
+    <div class="links"><a href="./faq.html">الأسئلة الشائعة</a> • <a href="./terms.html">شروط الاستخدام</a> • <a href="./privacy.html">سياسة الخصوصية</a> • <a href="#" onclick="return setLang('en')">English</a></div>
     <a class="back" href="./">← العودة إلى التطبيق</a>
+    </div>
+    <div id="en" lang="en" dir="ltr" hidden>
+      <h1>Privacy policy</h1>
+      <p class="muted">Last updated: December 2026</p>
+      <p>At <strong>El Mazraa Pure Butter</strong> we respect your privacy and protect your personal data when you use our app or website.</p>
+      <h2>1. Data we collect</h2>
+      <ul>
+        <li>Order and delivery details you enter yourself at checkout: name, phone number, governorate, full address and any notes.</li>
+        <li>Messages sent through the "Contact us" or "Report a problem" form.</li>
+        <li>A random notification ID (through OneSignal), only if you turn on notifications, to send you offers and order updates. You can turn notifications off anytime inside the app.</li>
+        <li>General, anonymous visit statistics (through Cloudflare Web Analytics), such as visit counts and the most visited pages. This service uses no cookies and does not identify you.</li>
+        <li>An automatic protection check (Cloudflare Turnstile) when you send an order or message, to make sure the sender is a real person and not a bot.</li>
+      </ul>
+      <h2>2. How we use your data</h2>
+      <p>Your data is used only to confirm and deliver your orders, answer your questions, send the notifications you agreed to, and improve the app. We never sell or share your data with marketing companies.</p>
+      <h2>3. Storage and security</h2>
+      <p>Orders are stored securely to complete delivery and cash on delivery. Your order history and cart are saved on your own device only, and you can clear them from "My past orders" → "Clear my data".</p>
+      <h2>4. Deleting your data</h2>
+      <p>To delete the data we keep (orders and messages), contact us by phone or through the "Contact us" form and we will delete it within 7 days, except what we must keep by law.</p>
+      <h2>5. Contact us</h2>
+      <p>Phone: 01111390777 — 01111145857<br />
+    Address: Sharqia — 10th of Ramadan City<br />
+    Website: www.elmazra-pure.com</p>
+      <div class="links"><a href="./faq.html">FAQ</a> • <a href="./terms.html">Terms of use</a> • <a href="./privacy.html">Privacy policy</a> • <a href="#" onclick="return setLang('ar')">العربية</a></div>
+      <a class="back" href="./">← Back to the app</a>
+    </div>
   </div>
+  <script>
+    // نفس لغة التطبيق (زرار EN). الصفحة فيها النسختين، وبيظهر بس اللي اتختار
+    function setLang(l){try{localStorage.setItem('mazraa_lang',l);}catch(e){}showLang();return false;}
+    function showLang(){var en=localStorage.getItem('mazraa_lang')==='en';
+      document.getElementById('ar').hidden=en;document.getElementById('en').hidden=!en;
+      document.documentElement.lang=en?'en':'ar';document.documentElement.dir=en?'ltr':'rtl';
+      document.title=document.getElementById(en?'en':'ar').querySelector('h1').textContent+(en?' — El Mazraa Pure':' — زبدة المزرعة بيور');}
+    showLang();
+  </script>
 <!-- Cloudflare Web Analytics: زيارات مجهولة الهوية من غير كوكيز. الأرقام في dash.cloudflare.com ← Web analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5b343fce66c947ac909f0abc9491a345"}'></script>
 </body>
 </html>
