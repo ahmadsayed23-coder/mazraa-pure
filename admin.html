@@ -74,6 +74,7 @@
     <img src="./icon-192.png" alt="" />
     <div style="font-weight:900">ادخل كلمة السر</div>
     <input type="password" id="pass" autocomplete="current-password" aria-label="كلمة السر" required />
+    <input id="who" placeholder="اسمك (بيظهر في سجل التعديلات)" aria-label="اسمك" maxlength="30" autocomplete="name" />
     <button class="btn" id="loginBtn">دخول</button>
     <div class="err" id="loginErr" role="alert"></div>
   </form>
@@ -83,6 +84,7 @@
     <div class="tabs" role="tablist">
       <button class="tab on" id="tabOrders" onclick="showTab('orders')">📦 الطلبات</button>
       <button class="tab" id="tabMessages" onclick="showTab('messages')">✉️ الرسائل</button>
+      <button class="tab" id="tabLog" onclick="showTab('log')">📜 السجل</button>
     </div>
     <div id="ordersView">
       <div class="top-products" id="topProducts"></div>
@@ -93,6 +95,7 @@
       <div id="orders"></div>
     </div>
     <div id="messagesView" hidden></div>
+    <div id="logView" hidden></div>
   </section>
 </main>
 <div class="toast" id="toast" role="status"></div>
@@ -119,11 +122,13 @@ const ERR={auth:'كلمة السر غلط',locked:'محاولات كتير غل�
 
 async function login(){
   sessionStorage.setItem('mp_admin',$('pass').value);
+  if($('who').value.trim())localStorage.setItem('mp_who',$('who').value.trim());
   $('loginBtn').disabled=true;$('loginErr').textContent='';
   const ok=await load();
   $('loginBtn').disabled=false;
   if(!ok){sessionStorage.removeItem('mp_admin');}
 }
+$('who').value=localStorage.getItem('mp_who')||'';
 function logout(){sessionStorage.removeItem('mp_admin');$('dash').hidden=true;$('hActions').hidden=true;$('login').hidden=false;$('pass').value='';}
 
 async function load(){
@@ -138,7 +143,16 @@ async function load(){
   }catch(e){$('loginErr').textContent='مفيش اتصال بالسيرفر';toast('⚠️ مفيش اتصال بالسيرفر');return false;}
 }
 
-function render(){renderKpis();renderTop();renderOrders();renderMessages();}
+function render(){renderKpis();renderTop();renderOrders();renderMessages();renderLog();}
+// سجل تغيير حالات الطلبات (أحدث الأول). الجهاز = آخر 6 حروف من رمز الجهاز اللي دخل منه
+function renderLog(){
+  const me=(localStorage.getItem('mp_device')||'').slice(-6), log=data.log||[];
+  $('logView').innerHTML=log.length?log.map(l=>`<div class="card">
+    <div class="top"><span class="oid">${esc(l.id)}</span><span class="date">${esc(fmtDate(l.date))}</span></div>
+    <div class="row">${esc(l.from||'—')} ← <b>${esc(l.to)}</b></div>
+    <div class="row">👤 ${esc(l.who)} — 📱 ${esc(l.device)}${l.device===me?' (الجهاز ده)':''}</div>
+  </div>`).join(''):'<div class="empty">لسه مفيش تعديلات متسجلة</div>';
+}
 
 function renderKpis(){
   const live=data.orders.filter(o=>o.status!==data.statuses[4]);
@@ -209,9 +223,9 @@ async function setStatus(id,sel){
   const o=data.orders.find(x=>x.id===id), old=o.status;
   sel.disabled=true;
   try{
-    const res=await call({action:'status',id,value:sel.value});
+    const res=await call({action:'status',id,value:sel.value,who:localStorage.getItem('mp_who')||''});
     if(res.status!=='success')throw 0;
-    o.status=sel.value;toast('✅ اتغيرت الحالة: '+sel.value+(res.pushed?' — واتبعت للعميل إشعار 🔔':''));render();
+    o.status=sel.value;(data.log=data.log||[]).unshift({date:new Date().toISOString(),id,from:old,to:sel.value,who:localStorage.getItem('mp_who')||'بدون اسم',device:(localStorage.getItem('mp_device')||'').slice(-6)||'-'});toast('✅ اتغيرت الحالة: '+sel.value+(res.pushed?' — واتبعت للعميل إشعار 🔔':''));render();
   }catch(e){sel.value=old;sel.disabled=false;toast('⚠️ ما اتغيرتش، حاول تاني');}
 }
 
@@ -226,8 +240,7 @@ function renderMessages(){
 }
 
 function showTab(t){
-  $('ordersView').hidden=t!=='orders';$('messagesView').hidden=t!=='messages';
-  $('tabOrders').classList.toggle('on',t==='orders');$('tabMessages').classList.toggle('on',t==='messages');
+  for(const v of ['orders','messages','log']){$(v+'View').hidden=t!==v;$('tab'+v[0].toUpperCase()+v.slice(1)).classList.toggle('on',t===v);}
 }
 
 if(sessionStorage.getItem('mp_admin'))load();
