@@ -65,6 +65,7 @@ const EN={
 'تمت الإضافة للسلة':'Added to cart','جاري تثبيت تطبيق المزرعة بيور!':'Installing the El Mazraa Pure app!','اكتب اللي حصل وابعت':'Describe what happened and send','اتشال من السلة':'Removed from cart',
 'اتمسحت بياناتك من الجهاز':'Your data was cleared from this device','تم الحذف':'Removed','تراجع':'Undo','وقفنا الإشعارات، تقدر ترجعها من هنا':'Notifications off — you can turn them back on here','الإشعارات اشتغلت تاني':'Notifications are back on',
 'جاري الإرسال...':'Sending...',
+'المظهر':'Appearance','داكن — اضغط للفاتح':'Dark — tap for light','فاتح — اضغط للداكن':'Light — tap for dark',
 };
 // نصوص فيها أرقام أو أسماء
 const RULES=[
