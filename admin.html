@@ -189,8 +189,8 @@ function filteredOrders(){
 function toCsv(rows){return '\ufeff'+rows.map(r=>r.map(v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';}).join(',')).join('\r\n');}
 function exportOrders(){
   const list=filteredOrders();if(!list.length)return toast('مفيش طلبات تتنزل');
-  const csv=toCsv([['رقم الطلب','التاريخ','الاسم','الموبايل','المحافظة','العنوان','المنتجات','الإجمالي','ملاحظات','الحالة'],
-    ...list.map(o=>[o.id,new Date(o.date).toLocaleString('sv-SE',{timeZone:'Africa/Cairo'}).slice(0,16),o.name,'\t'+o.phone,o.gov,o.addr,o.items.replace(/\n/g,' | '),o.total,o.notes,o.status])]);
+  const csv=toCsv([['رقم الطلب','التاريخ','الاسم','الموبايل','المحافظة','العنوان','المنتجات','الإجمالي','الكوبون','الخصم','ملاحظات','الحالة'],
+    ...list.map(o=>[o.id,new Date(o.date).toLocaleString('sv-SE',{timeZone:'Africa/Cairo'}).slice(0,16),o.name,'\t'+o.phone,o.gov,o.addr,o.items.replace(/\n/g,' | '),o.total,o.coupon,o.discount,o.notes,o.status])]);
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
   a.download='mazraa-orders-'+cairoDay(Date.now())+'.csv';document.body.append(a);a.click();a.remove();
   toast('⬇️ نزّلنا '+list.length+' طلب');
@@ -206,6 +206,7 @@ function renderOrders(){
       <div class="row">📍 ${esc(o.gov)} — ${esc(o.addr)}</div>
       <div class="items">${esc(o.items)}</div>
       ${o.notes?`<div class="row">📝 ${esc(o.notes)}</div>`:''}
+      ${o.coupon?`<div class="row">🎟️ كوبون ${esc(o.coupon)} — خصم ${money(o.discount)}</div>`:''}
       <div class="bottom">
         <span class="total">${money(o.total)}</span>
         <div class="actions">
