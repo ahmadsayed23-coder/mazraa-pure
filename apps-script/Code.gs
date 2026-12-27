@@ -7,6 +7,7 @@
 // - حد أقصى 3 طلبات لنفس الرقم كل 10 دقايق، و30 طلب للموقع كله في الدقيقة
 // - لو TURNSTILE_SECRET متحط في Script Properties: كل طلب لازم يعدي فحص Cloudflare Turnstile (مش روبوت)
 // - الخلايا بتبدأ بـ ' عشان محدش يكتب معادلة (=...) تشتغل جوه الشيت
+// - كوبونات الخصم بتتقري من صفحة "الكوبونات" وبتتحسب هنا، والخصم اللي جاي من المتصفح بيتجاهل
 
 // الأسعار بتتسحب من EasyOrders كل 10 دقايق (livePrices). الأسعار دي احتياطي لو EasyOrders وقع،
 // ولازم تطابق قائمة products في index.html
@@ -22,7 +23,7 @@ const PRICES = {
 const SHIPPING = 50;
 
 // نفس ترتيب أعمدة صفحة "الطلبات" في شيت "طلبات المزرعة بيور"
-const ORDER_HEAD = ['رقم الطلب', 'التاريخ والوقت', 'الاسم', 'رقم الموبايل', 'المحافظة', 'العنوان بالتفصيل', 'المنتجات', 'المجموع الفرعي', 'الشحن', 'الإجمالي', 'ملاحظات', 'الحالة', 'رمز الإشعارات'];
+const ORDER_HEAD = ['رقم الطلب', 'التاريخ والوقت', 'الاسم', 'رقم الموبايل', 'المحافظة', 'العنوان بالتفصيل', 'المنتجات', 'المجموع الفرعي', 'الشحن', 'الإجمالي', 'ملاحظات', 'الحالة', 'رمز الإشعارات', 'الكوبون', 'الخصم'];
 const STATUS_COL = 12;
 const STATUSES = ['طلب جديد', 'اتأكد', 'اتشحن', 'اتسلم', 'اتلغى'];
 const LOG_HEAD = ['التاريخ', 'رقم الطلب', 'من', 'إلى', 'مين', 'الجهاز'];
@@ -69,8 +70,13 @@ function parseEasyOrders(list) {
 
 // الموقع بيسأل هنا عن الأسعار الحالية عشان يعرضها
 // لو EasyOrders مش متاح بيرجع prices فاضية، والتطبيق بيفضل بأسعاره وخصوماته زي ما هي
-function doGet() {
-  return reply({ status: 'success', prices: livePrices() || {} });
+// ?coupon=الكود: التطبيق بيسأل عن الكوبون قبل الطلب عشان يعرض الخصم. عدد المرات لكل عميل بيتشيك وقت الطلب بس
+function doGet(e) {
+  const code = e && e.parameter && e.parameter.coupon;
+  if (code == null) return reply({ status: 'success', prices: livePrices() || {} });
+  if (tooMany('cg-' + Math.floor(Date.now() / 60000), 60, 120)) return reply({ status: 'rate_limited' }); // عشان محدش يجرب أكواد كتير
+  const c = findCoupon(couponRows(), code, new Date());
+  return reply(c.reason ? { status: 'coupon', reason: c.reason } : { status: 'success', coupon: { code: c.code, type: c.type, value: c.value, min: c.min } });
 }
 
 // شغّلها مرة من المحرر (اختارها فوق واضغط تشغيل) عشان جوجل يطلب إذن الاتصال بـ EasyOrders
@@ -110,8 +116,45 @@ function sheet(name, head) {
   return sh;
 }
 
-// يرجع { items, subtotal, total } أو null لو الطلب فيه حاجة غلط
-function priceOrder(items, live) {
+// ============== كوبونات الخصم ==============
+// صفحة "الكوبونات" في الشيت (بتتعمل لوحدها فاضية). كل صف كوبون:
+// الكود | النوع: نسبة أو مبلغ | القيمة (10 يعني 10% أو 10 ج.م) | أقل طلب بالجنيه (فاضي = مفيش)
+// | ينتهي في: تاريخ (فاضي = مفيش، والكوبون شغال لآخر اليوم ده) | مرات لكل عميل (فاضي = مفتوح) | شغال: نعم أو لا
+// الخصم على المنتجات بس، مش على الشحن. الطلبات الملغية ما بتتحسبش في عدد مرات الاستخدام
+const COUPON_HEAD = ['الكود', 'النوع (نسبة أو مبلغ)', 'القيمة', 'أقل طلب', 'ينتهي في', 'مرات لكل عميل', 'شغال (نعم أو لا)'];
+const codeOf = v => String(v == null ? '' : v).replace(/^'/, '').trim().toUpperCase().slice(0, 30);
+const tel = v => { const t = String(v).replace(/\D/g, ''); return t.length === 10 ? '0' + t : t; }; // الشيت بيشيل الصفر من الأول
+
+// rows: صفوف صفحة الكوبونات من غير العنوان. يرجع الكوبون أو { reason } لو مش صالح
+function findCoupon(rows, code, now) {
+  code = codeOf(code);
+  const r = code && rows.find(r => codeOf(r[0]) === code);
+  if (!r) return { reason: 'notfound' };
+  const type = /نسب|%|percent/i.test(String(r[1])) ? 'percent' : 'fixed', value = Number(r[2]);
+  if (!(value > 0) || (type === 'percent' && value > 100) || /^\s*(لا|no|0)\s*$/i.test(String(r[6]))) return { reason: 'off' };
+  const end = r[4] instanceof Date ? r[4] : r[4] ? new Date(r[4]) : null;
+  if (end && !isNaN(end)) { end.setHours(23, 59, 59, 999); if (now > end) return { reason: 'expired' }; }
+  return { code, type, value, min: Number(r[3]) || 0, perCustomer: Number(r[5]) || 0 };
+}
+
+// يرجع قيمة الخصم بالجنيه (من غير كسور، وعمره ما يعدي المجموع)
+function couponDiscount(c, subtotal) {
+  const d = c.type === 'percent' ? Math.floor(subtotal * c.value / 100) : c.value;
+  return Math.min(d, subtotal);
+}
+
+function couponRows() {
+  const sh = sheet('الكوبونات', COUPON_HEAD), n = sh.getLastRow() - 1;
+  return n > 0 ? sh.getRange(2, 1, n, COUPON_HEAD.length).getValues() : [];
+}
+
+// كام مرة الرقم ده استخدم الكوبون ده في طلبات مش ملغية
+function couponUses(orderRows, code, phone) {
+  return orderRows.filter(r => codeOf(r[13]) === code && tel(r[3]) === phone && String(r[11]) !== 'اتلغى').length;
+}
+
+// يرجع { items, subtotal, discount, total } أو null لو الطلب فيه حاجة غلط
+function priceOrder(items, live, coupon) {
   if (!Array.isArray(items) || !items.length || items.length > 30) return null;
   const out = [];
   for (const i of items) {
@@ -121,8 +164,8 @@ function priceOrder(items, live) {
     const p = PRICES[id], price = live && Object.prototype.hasOwnProperty.call(live, id) ? live[id][0] : p[1];
     out.push({ name: p[0], qty, line: price * qty });
   }
-  const subtotal = out.reduce((s, i) => s + i.line, 0);
-  return { items: out, subtotal, total: subtotal + SHIPPING };
+  const subtotal = out.reduce((s, i) => s + i.line, 0), discount = coupon ? couponDiscount(coupon, subtotal) : 0;
+  return { items: out, subtotal, discount, total: subtotal - discount + SHIPPING };
 }
 
 function doPost(e) {
@@ -148,15 +191,27 @@ function doPost(e) {
 
     const id = text(d.id, 20), gov = text(d.gov, 40), addr = text(d.addr, 300), notes = text(d.notes, 300);
     const push = /^[a-f0-9]{32}$/.test(d.push) ? d.push : ''; // رمز عشوائي من جهاز العميل لإشعارات طلبه
-    const order = priceOrder(d.items, livePrices());
+    let order = priceOrder(d.items, livePrices());
     if (!/^MP-[A-Z0-9]{4,12}$/.test(id) || !gov || !addr || !order) return reply({ status: 'error' });
 
     const sh = sheet('الطلبات', ORDER_HEAD);
     const n = sh.getLastRow() - 1, tag = '#' + id;
-    if (n > 0 && sh.getRange(2, 1, n, 1).getValues().some(r => r[0] === tag)) return reply({ status: 'success' }); // نفس الطلب اتبعت مرتين
+    const old = n > 0 ? sh.getRange(2, 1, n, ORDER_HEAD.length).getValues() : [];
+    if (old.some(r => r[0] === tag)) return reply({ status: 'success' }); // نفس الطلب اتبعت مرتين
+
+    let coupon = null;
+    if (codeOf(d.coupon)) { // كوبون مش صالح ← الطلب ما يتبعتش، عشان العميل ما يتفاجئش بالسعر من غير خصم
+      coupon = findCoupon(couponRows(), d.coupon, new Date());
+      if (coupon.reason) return reply({ status: 'coupon', reason: coupon.reason });
+      if (order.subtotal < coupon.min) return reply({ status: 'coupon', reason: 'min', min: coupon.min });
+      if (coupon.perCustomer && couponUses(old, coupon.code, phone) >= coupon.perCustomer) return reply({ status: 'coupon', reason: 'used' });
+      order = priceOrder(d.items, livePrices(), coupon);
+    }
+    if (sh.getRange(1, 14).getValue() === '') sh.getRange(1, 14, 1, 2).setValues([['الكوبون', 'الخصم']]); // شيت قديم من غير العمودين دول
     const list = order.items.map(i => `${i.name} × ${i.qty} (${i.line} ج.م)`).join('\n');
-    sh.appendRow([cell(tag), new Date(), cell(name), cell(phone), cell(gov), cell(addr), cell(list), order.subtotal, SHIPPING, order.total, cell(notes || '-'), STATUSES[0], push]);
-    return reply({ status: 'success', total: order.total });
+    sh.appendRow([cell(tag), new Date(), cell(name), cell(phone), cell(gov), cell(addr), cell(list), order.subtotal, SHIPPING, order.total, cell(notes || '-'), STATUSES[0], push,
+      coupon ? cell(coupon.code) : '', order.discount]);
+    return reply({ status: 'success', total: order.total, discount: order.discount });
   } catch (err) {
     console.error(err);
     return reply({ status: 'error' });
@@ -197,8 +252,7 @@ function admin(d) {
   if (d.action === 'load') {
     // الطلبات القديمة فيها الإجمالي نص زي "220 ج.م" والموبايل من غير الصفر
     const num = v => Number(String(v).replace(/[^\d.]/g, '')) || 0;
-    const tel = v => { const t = String(v).replace(/\D/g, ''); return t.length === 10 ? '0' + t : t; };
-    const orders = rows('الطلبات', 12, 500).map(r => ({ id: String(r[0]), date: iso(r[1]), name: String(r[2]), phone: tel(r[3]),
+    const orders = rows('الطلبات', 15, 500).map(r => ({ coupon: String(r[13] || ''), discount: num(r[14]), id: String(r[0]), date: iso(r[1]), name: String(r[2]), phone: tel(r[3]),
       gov: String(r[4]), addr: String(r[5]), items: String(r[6]), total: num(r[9]), notes: String(r[10]).replace(/^-$/, ''), status: String(r[11]) }));
     const messages = rows('الرسائل', 4, 200).map(r => ({ date: iso(r[0]), name: String(r[1]), phone: String(r[2]), message: String(r[3]) }));
     const log = rows('السجل', 6, 300).map(r => ({ date: iso(r[0]), id: String(r[1]), from: String(r[2]), to: String(r[3]), who: String(r[4]), device: String(r[5]) }));

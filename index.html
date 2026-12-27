@@ -528,10 +528,15 @@
         <option value="أسيوط">أسيوط</option><option value="بني سويف">بني سويف</option>
       </select>
       <input type="text" class="input-field" id="oAddress" placeholder="العنوان بالتفصيل (الشارع، رقم العمارة، الدور) *" style="margin-bottom:10px" />
-      <textarea class="input-field" id="oNotes" placeholder="ملاحظات إضافية (اختياري)..." style="height:70px;margin-bottom:12px"></textarea>
+      <textarea class="input-field" id="oNotes" placeholder="ملاحظات إضافية (اختياري)..." style="height:70px;margin-bottom:10px"></textarea>
+      <div style="display:flex;gap:8px;margin-bottom:12px">
+        <input type="text" class="input-field" id="oCoupon" placeholder="كود الخصم (اختياري)" aria-label="كود الخصم" autocomplete="off" autocapitalize="characters" maxlength="30" style="flex:1" onkeydown="if(event.key==='Enter')applyCoupon()" />
+        <button class="btn btn-primary" id="couponBtn" onclick="applyCoupon()" style="width:auto;padding:0 18px">تطبيق</button>
+      </div>
       <div style="background:rgba(48,115,64,.08);border-radius:12px;padding:12px;margin-bottom:14px">
         <div class="summary-row"><span class="summary-label">طريقة الدفع</span><span class="summary-value">💰 الدفع عند الاستلام</span></div>
         <div class="summary-row"><span class="summary-label">الشحن</span><span class="summary-value">50 ج.م</span></div>
+        <div class="summary-row" id="discountRow" style="display:none"><span class="summary-label" id="discountLabel">الخصم</span><span class="summary-value" id="discountValue"></span></div>
         <div class="summary-row" style="margin-bottom:0"><span class="summary-label">الإجمالي المطلوب</span><span class="summary-total" id="modalTotal">0 ج.م</span></div>
       </div>
       <button class="btn btn-primary" onclick="submitOrder()">✅ تأكيد وإرسال الطلب</button>
@@ -868,10 +873,37 @@ function getOrders(){try{return JSON.parse(localStorage.getItem('mazraa_orders')
 function saveOrder(order){const o=getOrders();o.unshift(order);localStorage.setItem('mazraa_orders',JSON.stringify(o));updateOrdersBadge();}
 function updateOrdersBadge(){const el=document.getElementById('ordersCountBadge');if(el)el.textContent=getOrders().length;}
 
+// كوبون الخصم: السيرفر هو اللي بيقرر الخصم الحقيقي وقت الطلب، والحساب هنا للعرض بس (نفس معادلة couponDiscount في Code.gs)
+let coupon=null;
+const cartSubtotal=()=>cart.reduce((s,i)=>s+i.price*i.qty,0);
+const couponOff=sub=>coupon?Math.min(coupon.type==='percent'?Math.floor(sub*coupon.value/100):coupon.value,sub):0;
+const COUPON_ERR={notfound:'⚠️ الكوبون ده مش موجود',off:'⚠️ الكوبون ده متوقف',expired:'⚠️ الكوبون ده انتهى',used:'⚠️ استخدمت الكوبون ده قبل كده'};
+function couponError(reason,min){return reason==='min'?'⚠️ الكوبون ده لطلب '+min+' ج.م أو أكتر':(COUPON_ERR[reason]||'⚠️ الكوبون مش شغال دلوقتي');}
+function updateModalTotal(){
+  const sub=cartSubtotal();
+  if(coupon&&sub<coupon.min){showToast(couponError('min',coupon.min));coupon=null;}
+  const off=couponOff(sub);
+  document.getElementById('discountRow').style.display=off?'flex':'none';
+  document.getElementById('discountLabel').textContent=coupon?'الخصم ('+coupon.code+')':'الخصم';
+  document.getElementById('discountValue').textContent='− '+off+' ج.م';
+  document.getElementById('modalTotal').textContent=(sub-off+50)+' ج.م';
+}
+async function applyCoupon(){
+  const code=document.getElementById('oCoupon').value.trim().toUpperCase(),btn=document.getElementById('couponBtn');
+  coupon=null;
+  if(!code){updateModalTotal();return;}
+  btn.disabled=true;
+  try{
+    const r=await (await fetch(GOOGLE_SHEET_URL+'?coupon='+encodeURIComponent(code))).json();
+    if(r.status==='success'&&r.coupon){coupon=r.coupon;if(cartSubtotal()>=coupon.min)showToast('🎟️ تم تطبيق الكوبون');}
+    else showToast(r.status==='coupon'?couponError(r.reason):'⏳ حاول تاني كمان شوية');
+  }catch{showToast('⚠️ لم نتمكن من التحقق من الكوبون. حاول مرة أخرى.');}
+  btn.disabled=false;
+  updateModalTotal();
+}
 function openCheckoutModal(){
   if(!cart.length){showToast('⚠️ السلة فارغة');return;}
-  const total=cart.reduce((s,i)=>s+i.price*i.qty,0)+50;
-  document.getElementById('modalTotal').textContent=total+' ج.م';
+  updateModalTotal();
   document.getElementById('checkoutModal').classList.add('open');
 }
 function closeCheckoutModal(){document.getElementById('checkoutModal').classList.remove('open');}
@@ -886,8 +918,9 @@ async function sendToGoogleSheet(payload){
       body:JSON.stringify(payload)
     });
     if(response.ok){
-      const {status}=await response.json();
-      if(status==='success') return true;
+      const res=await response.json(),status=res.status;
+      if(status==='success') return res;
+      if(status==='coupon'){coupon=null;updateModalTotal();showToast(couponError(res.reason,res.min));return false;}
       if(status==='bot'){showToast('⚠️ لم نتمكن من التحقق. حاول مرة أخرى.');return false;}
       if(status==='rate_limited'){
         showToast('⏳ تم الإرسال عدة مرات من نفس الرقم. حاول بعد دقائق.');
@@ -912,18 +945,20 @@ async function submitOrder(){
   lastSubmitTime=now;
   const btn=document.querySelector('#checkoutBody .btn-primary');
   if(btn){btn.disabled=true;btn.textContent='⏳ جاري إرسال الطلب...';}
-  const subtotal=cart.reduce((s,i)=>s+i.price*i.qty,0);
+  const subtotal=cartSubtotal(),discount=couponOff(subtotal);
   const orderId='MP-'+Date.now().toString(36).toUpperCase(); // فريد لكل طلب، مش 9000 احتمال بس
   const itemsText=cart.map(i=>`${i.name} × ${i.qty} (${i.price*i.qty} ج.م)`).join(' | ');
   const order={
     type:'order',id:orderId,name,phone,gov,addr,notes,push:pushId(),
-    items:[...cart],itemsText,subtotal,shipping:50,total:subtotal+50,
+    items:[...cart],itemsText,subtotal,shipping:50,coupon:coupon?coupon.code:'',discount,total:subtotal-discount+50,
     date:new Date().toLocaleDateString('ar-EG'),status:'تم استلام الطلب'
   };
   const sent=await sendToGoogleSheet(order);
   if(btn){btn.disabled=false;btn.textContent='✅ تأكيد وإرسال الطلب';}
   if(!sent) return;
+  if(typeof sent.total==='number'){order.total=sent.total;order.discount=sent.discount||0;} // الإجمالي اللي السيرفر حسبه
   saveOrder(order);
+  coupon=null;document.getElementById('oCoupon').value='';
   linkPush();
   cart=[];saveCart();updateCartBadge();renderCart();closeCheckoutModal();
   document.getElementById('oName').value='';document.getElementById('oPhone').value='';
