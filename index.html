@@ -221,6 +221,16 @@
     /* TOAST */
     .toast{position:fixed;bottom:calc(80px + var(--safe-bottom) + 16px);left:50%;transform:translateX(-50%) translateY(20px);background:var(--primary-dark);color:#fff;padding:12px 24px;border-radius:30px;font-size:13px;font-weight:700;opacity:0;transition:all .3s;pointer-events:none;white-space:nowrap;z-index:999}
     .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+    /* كارت تشجيع تفعيل الإشعارات */
+    .push-nudge{position:fixed;left:12px;right:12px;bottom:calc(86px + var(--safe-bottom));max-width:460px;margin:0 auto;background:var(--card);border:1.5px solid var(--primary);border-radius:18px;padding:14px 16px;box-shadow:0 12px 30px rgba(0,0,0,.45);z-index:998;display:none}
+    .push-nudge.show{display:block;animation:nudgeUp .35s ease}
+    @keyframes nudgeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+    .push-nudge-title{font-weight:900;color:var(--primary-light);font-size:15px;margin-bottom:4px}
+    .push-nudge-body{font-size:13px;color:var(--black);line-height:1.8;margin-bottom:10px}
+    .push-nudge-actions{display:flex;gap:8px}
+    .push-nudge-actions button{flex:1;padding:10px;border-radius:12px;font-family:'Cairo',sans-serif;font-size:13px;font-weight:900;cursor:pointer;border:1px solid var(--primary)}
+    .push-nudge-yes{background:linear-gradient(135deg,#B58C43,var(--primary-light));color:var(--on-primary)}
+    .push-nudge-no{background:transparent;color:var(--gray);border-color:var(--border)!important}
     .toast.actionable.show{pointer-events:auto}
     .toast-undo{margin-inline-start:12px;background:var(--primary);color:var(--on-primary);border:none;border-radius:20px;padding:5px 12px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:900;cursor:pointer}
 
@@ -595,6 +605,14 @@
 </div>
 
 <div class="toast" id="toast"></div>
+<div class="push-nudge" id="pushNudge" role="dialog" aria-label="تفعيل الإشعارات">
+  <div class="push-nudge-title">🔔 خليك أول واحد يعرف بالعروض</div>
+  <div class="push-nudge-body">فعّل الإشعارات ويوصلك على موبايلك العروض والخصومات الجديدة، وحالة طلبك أول بأول. من غير رسائل كتير، وتقدر توقفها في أي وقت.</div>
+  <div class="push-nudge-actions">
+    <button class="push-nudge-yes" onclick="nudgeYes()">🔔 فعّل الإشعارات</button>
+    <button class="push-nudge-no" onclick="nudgeLater()">مش دلوقتي</button>
+  </div>
+</div>
 
 <script>
 const PHONE1='01111390777',PHONE2='01111145857';
@@ -935,7 +953,7 @@ async function submitOrder(){
 function openOrdersModal(newOrderId=null){
   const orders=getOrders();
   const list=document.getElementById('ordersList');
-  let html=newOrderId?`<div style="background:rgba(48,115,64,.12);border:1.5px solid var(--primary);border-radius:14px;padding:16px;text-align:center;margin-bottom:14px"><div style="font-size:36px">🎉</div><div style="font-weight:900;color:var(--primary);font-size:16px;margin-top:4px">تم تأكيد طلبك بنجاح!</div><div style="font-size:13px;color:var(--black);margin-top:4px">رقم الطلب: <b>#${newOrderId}</b></div><div style="font-size:12px;color:var(--gray);margin-top:4px">سيتواصل معك فريق المزرعة بيور قريباً لتأكيد التوصيل</div></div>`:'';
+  let html=newOrderId?`<div style="background:rgba(48,115,64,.12);border:1.5px solid var(--primary);border-radius:14px;padding:16px;text-align:center;margin-bottom:14px"><div style="font-size:36px">🎉</div><div style="font-weight:900;color:var(--primary);font-size:16px;margin-top:4px">تم تأكيد طلبك بنجاح!</div><div style="font-size:13px;color:var(--black);margin-top:4px">رقم الطلب: <b>#${newOrderId}</b></div><div style="font-size:12px;color:var(--gray);margin-top:4px">سيتواصل معك فريق المزرعة بيور قريباً لتأكيد التوصيل</div>${canAskPush()?`<button class="btn btn-primary" onclick="requestNotifPermission()" style="margin-top:12px;padding:11px">🔔 فعّل الإشعارات عشان نبلغك أول ما طلبك يتشحن</button>`:''}</div>`:'';
   if(!orders.length){html+='<div style="text-align:center;padding:30px;color:var(--gray)">لا توجد طلبات سابقة حتى الآن</div>';}
   else{
     html+=orders.map(o=>`
@@ -1194,6 +1212,26 @@ function introGo(d){introI+=d;if(introI>=INTRO.length)return closeIntro();render
 function closeIntro(){document.getElementById('introModal').classList.remove('open');try{localStorage.setItem('mazraa_intro','1');}catch{}}
 // اللي داخل من رابط منتج مش هيشوف الشرح عشان ما يقطعش عليه
 if(!localStorage.getItem('mazraa_intro')&&!openedFromLink){renderIntro();setTimeout(()=>document.getElementById('introModal').classList.add('open'),800);}
+
+// ============== تشجيع تفعيل الإشعارات ==============
+// المتصفح بيسمح يطلب الإذن مرة واحدة بس، ولو العميل رفض مش هنعرف نسأله تاني.
+// عشان كده بنوريه كارت بتاعنا الأول، ولما يدوس "فعّل" بس نطلب إذن المتصفح.
+// بيظهر من تاني زيارة، بعد 20 ثانية، ولو قال "مش دلوقتي" بيرجع بعد أسبوع، وبحد أقصى 3 مرات.
+function canAskPush(){return 'Notification' in window&&Notification.permission==='default'&&!pushOff();}
+function hideNudge(){document.getElementById('pushNudge').classList.remove('show');}
+function nudgeYes(){hideNudge();requestNotifPermission();}
+function nudgeLater(){hideNudge();try{localStorage.setItem('mazraa_nudge_at',Date.now());}catch{}}
+(function(){
+  let visits=0,shown=0;
+  try{visits=+localStorage.getItem('mazraa_visits')+1;localStorage.setItem('mazraa_visits',visits);shown=+localStorage.getItem('mazraa_nudge_n');}catch{}
+  const last=+localStorage.getItem('mazraa_nudge_at')||0;
+  if(visits<2||shown>=3||Date.now()-last<7*864e5)return;
+  setTimeout(()=>{
+    if(!canAskPush()||document.querySelector('.modal-backdrop.open'))return; // ما نقطعش عليه لو فاتح سلة أو طلب
+    document.getElementById('pushNudge').classList.add('show');
+    try{localStorage.setItem('mazraa_nudge_n',shown+1);localStorage.setItem('mazraa_nudge_at',Date.now());}catch{}
+  },20000);
+})();
 // الأسعار الحالية من EasyOrders عن طريق السكريبت، ولو فشل بتفضل الأسعار اللي فوق
 fetch(GOOGLE_SHEET_URL).then(r=>r.json()).then(({prices})=>{
   if(!prices)return;
